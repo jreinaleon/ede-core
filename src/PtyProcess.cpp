@@ -284,7 +284,7 @@ void PtyProcess::write_line(const char *line, bool addnl) {
 }
 
 void PtyProcess::unread_line(const char *line, bool addnl) {
-	char *tmp = (char*) malloc(strlen(line) + 1);
+	char *tmp = (char*) malloc(strlen(line) + 2);
 	strcpy(tmp,line);
 	if(addnl)
 		strcat(tmp, "\n");
