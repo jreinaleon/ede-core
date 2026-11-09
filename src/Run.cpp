@@ -316,14 +316,11 @@ static int fork_child_async(const char* cmd, int* child_pid) {
 			fcntl(child_err_report_pipe[1], F_SETFD, FD_CLOEXEC);
 
 			/* just send stdin, stdout, stderr to null dev */
-			close(0); 
-			dup(null_dev);
+			dup2(null_dev, 0);
 
-			close(1); 
-			dup(null_dev);
+			dup2(null_dev, 1);
 
-			close(2); 
-			dup(null_dev);
+			dup2(null_dev, 2);
 
 			exec_cmd(cmd, child_err_report_pipe[1]);
 		} else {
@@ -407,14 +404,11 @@ static int fork_child_sync(const char* cmd) {
 			return RUN_FORK_FAILED;
 
 		/* just send stdin, stdout, stderr to null dev */
-		close(0); 
-		dup(null_dev);
+		dup2(null_dev, 0);
 
-		close(1); 
-		dup(null_dev);
+		dup2(null_dev, 1);
 
-		close(2); 
-		dup(null_dev);
+		dup2(null_dev, 2);
 
 		exec_cmd(cmd, -1);
 	}
