@@ -99,7 +99,7 @@ int config_getline(char** buf, int* len, FILE* f) {
 			int tmp = *len + 100;
 
 			char* new_buf = new char[tmp];
-			strncpy(new_buf, *buf, *len);
+			if(*buf) strncpy(new_buf, *buf, *len);
 
 			if(*buf) delete [] *buf;
 			*buf = new_buf;
