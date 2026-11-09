@@ -284,7 +284,7 @@ bool Date::is_valid(unsigned short y, unsigned char m, unsigned char d) {
 	if (m == 0)
 		return false;
 
-	if (m > Date::MonthNow || d > Date::days_in_month(y, m))
+	if (m > Date::MonthNow || (m != Date::MonthNow && d > Date::days_in_month(y, m)))
 		return false;
 	return true;
 }
@@ -296,7 +296,7 @@ bool Date::leap_year(unsigned short y) {
 
 // static
 unsigned char Date::days_in_month(unsigned short y, unsigned char m) {
-	E_ASSERT(m <= 31);
+	E_ASSERT(m >= 1 && m <= 12);
 	return month_days[Date::leap_year(y)][m-1];
 }
 
