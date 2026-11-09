@@ -49,7 +49,7 @@ LINKCMD = "ln -s" ;
 # OPTIM is cleared so it don't collide with FLAGS
 OPTIM     = ;
 CCFLAGS   = $(CFLAGS) -I$(TOP) -DE_LOG_DOMAIN="\\\"edelib\\\"" ;
-C++FLAGS  = $(CXXFLAGS) -I$(TOP) -DE_LOG_DOMAIN="\\\"edelib\\\"" ;
+C++FLAGS  = $(CXXFLAGS) -std=gnu++23 -I$(TOP) -DE_LOG_DOMAIN="\\\"edelib\\\"" ;
 LINKFLAGS = $(LDFLAGS) ;
 LINKLIBS  = $(LIBS) ;
 
