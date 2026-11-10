@@ -316,7 +316,8 @@ int edelib_daemon(int nochdir, int noclose) {
 		return -1;
 
 	if(!nochdir)
-		chdir("/");
+		if(chdir("/") == -1)
+			return -1;
 
 	if(!noclose) {
 		int fd = open("/dev/null", O_RDWR);
