@@ -18,6 +18,7 @@
  * along with this library. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <errno.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/socket.h>
@@ -255,7 +256,22 @@ bool SipcClient::connect(const char* prefix) {
 	return true;
 }
 
-void SipcClient::send(const char* msg) {
+/* escribe todo el bloque: repite si write() escribe menos bytes de los pedidos o es interrumpido */
+static bool write_fully(int fd, const char* buf, size_t len) {
+	while(len > 0) {
+		ssize_t n = ::write(fd, buf, len);
+		if(n < 0) {
+			if(errno == EINTR)
+				continue;
+			return false;
+		}
+		buf += n;
+		len -= n;
+	}
+	return true;
+}
+
+ void SipcClient::send(const char* msg) {
 	E_RETURN_IF_FAIL(priv != NULL);
 	E_RETURN_IF_FAIL(priv->fd != -1);
 
@@ -263,8 +279,8 @@ void SipcClient::send(const char* msg) {
 	if(len > MSG_LEN_MAX)
 		len = MSG_LEN_MAX;
 
-	::write(priv->fd, msg, len);
-	::write(priv->fd, "\n", 1);
+	if(write_fully(priv->fd, msg, len))
+		write_fully(priv->fd, "\n", 1);
 }
 
 EDELIB_NS_END

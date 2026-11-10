@@ -24,6 +24,7 @@
  * along with this library. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -270,17 +271,32 @@ char *PtyProcess::read_line(bool block) {
 	return ret;
 }
 
-void PtyProcess::write_line(const char *line, bool addnl) {
+/* escribe todo el bloque: repite si write() escribe menos bytes de los pedidos o es interrumpido */
+static bool write_fully(int fd, const char* buf, size_t len) {
+	while(len > 0) {
+		ssize_t n = ::write(fd, buf, len);
+		if(n < 0) {
+			if(errno == EINTR)
+				continue;
+			return false;
+		}
+		buf += n;
+		len -= n;
+	}
+	return true;
+}
+
+ void PtyProcess::write_line(const char *line, bool addnl) {
 	if(!line)
 		return;
 
 	int len = strlen(line);
 
 	if(len > 0)
-		write(m_Fd, line, len);
+		write_fully(m_Fd, line, len);
 
 	if(addnl)
-		write(m_Fd, "\n", 1);
+		write_fully(m_Fd, "\n", 1);
 }
 
 void PtyProcess::unread_line(const char *line, bool addnl) {
