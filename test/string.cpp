@@ -258,7 +258,7 @@ UT_FUNC(StringComparison, "Test std::string comparison")
 	String s;
 	std::string s1;
 	UT_VERIFY( s.length() == s1.length() );
-	UT_VERIFY( s.capacity() == s1.capacity() );
+	/* no se compara capacity(): es un detalle de cada implementacion (std::string reserva espacio para cadenas cortas) */
 
 	s = "foo";
 	s1 = "foo";
