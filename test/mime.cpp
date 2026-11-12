@@ -22,13 +22,19 @@ UT_FUNC(MimeTypeTest, "Test MimeType")
 	UT_VERIFY( strcasecmp(mt.comment().c_str(), "unknown") == 0 );
 	UT_VERIFY( mt.icon_name() == "application-octet-stream");
 
-	mt.set("mime.o");
+	/* el tipo se deduce del nombre pero el fichero debe existir: se crea uno vacio
+	 * (antes dependia de que Jam dejara aqui un mime.o real) */
+	FILE* fo = fopen("mime_test_object.o", "w");
+	if(fo)
+		fclose(fo);
+	mt.set("mime_test_object.o");
 	UT_VERIFY( mt.type() == "application/x-object" );
 
 	/* duplicate, should not reload comment */
 	UT_VERIFY( strcasecmp(mt.comment().c_str(), "object code") == 0 );
 	UT_VERIFY( strcasecmp(mt.comment().c_str(), "object code") == 0 );
 	UT_VERIFY( strcasecmp(mt.comment().c_str(), "object code") == 0 );
+	remove("mime_test_object.o");
 
 	mt.set("perf/asciidoc.html");
 	/* perf/asciidoc.html es XHTML: segun la base MIME puede ser text/html o application/xhtml+xml */
