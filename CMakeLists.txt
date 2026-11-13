@@ -221,3 +221,10 @@ include(cmake/install-headers.cmake)
 
 # Install the Scheme scripts (mirrors sslib/Jamfile; json.ss and lazy.ss are not installed there either)
 install(FILES sslib/init.ss sslib/init-2.ss sslib/theme.ss DESTINATION lib/edelib/sslib)
+
+# Install the static libraries (only the targets that were actually defined)
+foreach(_t edelib edelib_gui edelib_dbus)
+  if(TARGET ${_t})
+    install(TARGETS ${_t} ARCHIVE DESTINATION lib)
+  endif()
+endforeach()
