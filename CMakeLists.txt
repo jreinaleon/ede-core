@@ -228,3 +228,7 @@ foreach(_t edelib edelib_gui edelib_dbus)
     install(TARGETS ${_t} ARCHIVE DESTINATION lib)
   endif()
 endforeach()
+
+# Install the color database and the top-level documentation files
+install(FILES tools/colors/rgb.txt DESTINATION share/edelib/colors)
+install(FILES README INSTALL COPYING DESTINATION share/doc/edelib-${EDELIB_API_VERSION})
