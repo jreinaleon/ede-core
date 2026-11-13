@@ -218,3 +218,6 @@ message(STATUS "edelib ${PROJECT_VERSION}: gui=${FLTK_CONFIG} dbus=${DBUS_FOUND}
 
 include(cmake/install-pc.cmake)
 include(cmake/install-headers.cmake)
+
+# Install the Scheme scripts (mirrors sslib/Jamfile; json.ss and lazy.ss are not installed there either)
+install(FILES sslib/init.ss sslib/init-2.ss sslib/theme.ss DESTINATION lib/edelib/sslib)
