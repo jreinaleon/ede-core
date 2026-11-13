@@ -217,3 +217,4 @@ endif()
 message(STATUS "edelib ${PROJECT_VERSION}: gui=${FLTK_CONFIG} dbus=${DBUS_FOUND} xpm=${HAVE_LIBXPM} xft=${HAVE_FLTK_XFT}")
 
 include(cmake/install-pc.cmake)
+include(cmake/install-headers.cmake)
