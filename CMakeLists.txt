@@ -239,3 +239,5 @@ option(EDELIB_BUILD_EXAMPLES "Build the example programs" ON)
 if(EDELIB_BUILD_EXAMPLES)
   add_subdirectory(examples)
 endif()
+
+add_subdirectory(po)
