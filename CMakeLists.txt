@@ -234,3 +234,8 @@ install(FILES tools/colors/rgb.txt DESTINATION share/edelib/colors)
 install(FILES README INSTALL COPYING DESTINATION share/doc/edelib-${EDELIB_API_VERSION})
 
 add_subdirectory(tools)
+
+option(EDELIB_BUILD_EXAMPLES "Build the example programs" ON)
+if(EDELIB_BUILD_EXAMPLES)
+  add_subdirectory(examples)
+endif()
