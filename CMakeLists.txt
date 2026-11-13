@@ -241,3 +241,5 @@ if(EDELIB_BUILD_EXAMPLES)
 endif()
 
 add_subdirectory(po)
+
+add_subdirectory(doc)
