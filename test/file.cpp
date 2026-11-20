@@ -7,7 +7,7 @@ EDELIB_NS_USE
 UT_FUNC(File, "Test File")
 {
 	File f;
-	f.open("Jamfile");
+	f.open("ede.conf");
 	char buff[128];
 	while(f.readline(buff, 128) >= 0 ) {}
 	f.close();

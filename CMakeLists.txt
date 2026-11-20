@@ -211,6 +211,11 @@ if(EDELIB_BUILD_TESTS AND TARGET edelib_gui)
   target_compile_options(icon-theme PRIVATE -Wall ${FLTK_CXXFLAGS_LIST})
   target_link_libraries(icon-theme PRIVATE edelib_gui)
 
+  # Data files read by the tests; run_tests runs in the build test directory (see add_test below).
+  foreach(_f ede.conf test.desktop test.xml test_configlongline.txt theme.et theme-bad.et theme-bad2.et perf/asciidoc.html)
+    configure_file(${PROJECT_SOURCE_DIR}/test/${_f} ${PROJECT_BINARY_DIR}/test/${_f} COPYONLY)
+  endforeach()
+
   add_test(NAME edelib COMMAND run_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/test)
 endif()
 
