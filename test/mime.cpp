@@ -16,7 +16,7 @@ UT_FUNC(MimeTypeTest, "Test MimeType")
 	UT_VERIFY( mt.icon_name() == "text-x-c++src" );
 
 	/* unrecognized */
-	mt.set("Jamfile");
+	mt.set("ede.conf");
 	UT_VERIFY( mt.type() == "application/octet-stream" );
 	/* la base MIME actual capitaliza los comentarios ("Unknown"): se comparan sin distinguir mayusculas */
 	UT_VERIFY( strcasecmp(mt.comment().c_str(), "unknown") == 0 );

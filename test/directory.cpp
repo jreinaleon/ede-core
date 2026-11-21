@@ -19,8 +19,8 @@ UT_FUNC(DirectoryFunctions, "Test Directory functions")
 	UT_VERIFY( dir_readable("/we/dont/have/this/directory") == false );
 	UT_VERIFY( dir_writeable("/we/dont/have/this/directory") == false );
 
-	UT_VERIFY( dir_exists("Jamfile") == false );
-	UT_VERIFY( dir_exists("../Jamfile") == false );
+	UT_VERIFY( dir_exists("ede.conf") == false );
+	UT_VERIFY( dir_exists("../ede.conf") == false );
 	UT_VERIFY( dir_exists("../../src/File.cpp") == false );
 	UT_VERIFY( dir_writeable("../../src/File.cpp") == false );
 	UT_VERIFY( dir_exists("../edelib") );
