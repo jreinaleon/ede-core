@@ -23,6 +23,8 @@
 
 #include "String.h"
 
+#include <string>
+
 EDELIB_NS_BEGIN
 
 /**
@@ -100,6 +102,31 @@ void stringtok(Container& c, const String& str, const char* ws = " \t\n") {
 		i = j + 1;
 	}
 }
+
+
+/**
+ * Format a string using printf rules. There is no length limit.
+ * \note This replaces String::printf().
+ */
+EDELIB_API std::string str_format(const char* fmt, ...);
+
+/**
+ * Remove leading whitespace from the string (in place).
+ * \return the same string
+ */
+EDELIB_API std::string& str_trimleft(std::string& str);
+
+/**
+ * Remove trailing whitespace from the string (in place).
+ * \return the same string
+ */
+EDELIB_API std::string& str_trimright(std::string& str);
+
+/**
+ * Remove leading and trailing whitespace from the string (in place).
+ * \return the same string
+ */
+EDELIB_API std::string& str_trim(std::string& str);
 
 EDELIB_NS_END
 #endif

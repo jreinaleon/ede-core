@@ -24,6 +24,11 @@
 #include <edelib/StrUtil.h>
 #include <edelib/Missing.h>
 
+#include <stdarg.h>
+#include <stdio.h>
+#include <ctype.h>
+#include <string>
+
 EDELIB_NS_BEGIN
 
 char* str_trimleft(char* str) {
@@ -129,6 +134,49 @@ unsigned int str_hash(const char* str, unsigned int len) {
 	hash += (hash << 15);
 
 	return hash ;
+}
+
+
+std::string str_format(const char* fmt, ...) {
+	E_ASSERT(fmt != NULL);
+
+	va_list ap, ap2;
+	va_start(ap, fmt);
+	va_copy(ap2, ap);
+
+	/* first pass: find out how many characters are needed */
+	int len = vsnprintf(NULL, 0, fmt, ap);
+	va_end(ap);
+
+	std::string ret;
+	if(len > 0) {
+		ret.resize(len);
+		/* second pass: write them (the terminating '\0' goes to ret[len]) */
+		vsnprintf(&ret[0], len + 1, fmt, ap2);
+	}
+	va_end(ap2);
+	return ret;
+}
+
+std::string& str_trimleft(std::string& str) {
+	std::string::size_type pos = 0;
+	while(pos < str.size() && isspace((unsigned char)str[pos]))
+		pos++;
+	str.erase(0, pos);
+	return str;
+}
+
+std::string& str_trimright(std::string& str) {
+	std::string::size_type len = str.size();
+	while(len > 0 && isspace((unsigned char)str[len - 1]))
+		len--;
+	str.resize(len);
+	return str;
+}
+
+std::string& str_trim(std::string& str) {
+	str_trimright(str);
+	return str_trimleft(str);
 }
 
 EDELIB_NS_END
