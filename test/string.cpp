@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <edelib/StrUtil.h>
 #include <edelib/String.h>
 #include <stdlib.h>
 #include "UnitTest.h"
@@ -10,7 +12,7 @@ UT_FUNC(StringBasicTest, "Test basic string functions")
 	UT_VERIFY( dstr.length() == 0 );
 
 	dstr.reserve(20);
-	UT_VERIFY( dstr.capacity() == 20 );
+	UT_VERIFY( dstr.capacity() >= 20 );
 	UT_VERIFY( dstr.length() == 0 );
 
 	dstr = "Test string";
@@ -192,62 +194,59 @@ UT_FUNC(StringSubstr, "Test string substr")
 UT_FUNC(StringPrintf, "Test string printf")
 {
 	String s;
-	s.printf("Sample %s", "demo");
+	s = edelib::str_format("Sample %s", "demo");
 	UT_VERIFY( s == "Sample demo" );
-	s.printf("Sample number %i", 5);
+	s = edelib::str_format("Sample number %i", 5);
 	UT_VERIFY( s == "Sample number 5" );
 
 	s.clear();
 	UT_VERIFY( s == "" );
 
 	s.reserve(20);
-	s.printf("Sample number %i", 5);
+	s = edelib::str_format("Sample number %i", 5);
 	UT_VERIFY( s == "Sample number 5" );
 	UT_VERIFY( s.length() == 15 );
-	UT_VERIFY( s.capacity() == 20 );
 
-	s.printf("");
+	s = edelib::str_format("");
 	UT_VERIFY( s.length() == 0 );
-	UT_VERIFY( s.capacity() == 20 );
 	s.clear();
-	UT_VERIFY( s.capacity() == 0 );
 }
 
 UT_FUNC(StringReplace, "Test string replace1")
 {
 	String s = "some sample demo";
-	s.replace('e', 'E');
+	std::replace(s.begin(), s.end(), 'e', 'E');
 	UT_VERIFY( s == "somE samplE dEmo");
 
 	s = "abAbAaAaAbbAbAbbbAbbbBBBa";
-	s.replace('a', 'A');
+	std::replace(s.begin(), s.end(), 'a', 'A');
 	UT_VERIFY( s == "AbAbAAAAAbbAbAbbbAbbbBBBA" );
 
-	s.replace('A', 'a');
+	std::replace(s.begin(), s.end(), 'A', 'a');
 	UT_VERIFY( s == "ababaaaaabbababbbabbbBBBa" );
 
-	s.replace('B', 'b');
+	std::replace(s.begin(), s.end(), 'B', 'b');
 	UT_VERIFY( s == "ababaaaaabbababbbabbbbbba" );
 
-	s.replace('f', 'F');
+	std::replace(s.begin(), s.end(), 'f', 'F');
 	UT_VERIFY( s == "ababaaaaabbababbbabbbbbba" );
 
 	s = "this is sample text without meaning";
-	s.replace(' ', '_');
+	std::replace(s.begin(), s.end(), ' ', '_');
 	UT_VERIFY( s == "this_is_sample_text_without_meaning");
 
 	s = "this is    some    t e x t  w i t h  a lot of        spaces";
-	s.replace(' ', '-');
+	std::replace(s.begin(), s.end(), ' ', '-');
 	UT_VERIFY( s == "this-is----some----t-e-x-t--w-i-t-h--a-lot-of--------spaces" );
 
 	s = "b";
 	// should not do anything
-	s.replace('b', 'b');
+	std::replace(s.begin(), s.end(), 'b', 'b');
 	UT_VERIFY( s == "b");
 
 	s.clear();
 	// should not do anything
-	s.replace('x', 'x');
+	std::replace(s.begin(), s.end(), 'x', 'x');
 	UT_VERIFY( s.length() == 0 );
 }
 
@@ -258,7 +257,7 @@ UT_FUNC(StringComparison, "Test std::string comparison")
 	String s;
 	std::string s1;
 	UT_VERIFY( s.length() == s1.length() );
-	/* no se compara capacity(): es un detalle de cada implementacion (std::string reserva espacio para cadenas cortas) */
+	/* capacity() is not compared: it is implementation specific (std::string has a small string buffer) */
 
 	s = "foo";
 	s1 = "foo";
@@ -333,54 +332,54 @@ UT_FUNC(StringEmptyAppend, "Test string empty append")
 UT_FUNC(StringTrim, "Test string trim")
 {
 	String s = "some sample string";
-	s.trim();
+	edelib::str_trim(s);
 
 	UT_VERIFY( s == "some sample string" );
 
 	s = " some sample string";
-	s.trim_right();
+	edelib::str_trimright(s);
 	UT_VERIFY( s == " some sample string" );
 
-	s.trim_left();
+	edelib::str_trimleft(s);
 	UT_VERIFY( s == "some sample string" );
 
 	s = "\t                                some string";
-	s.trim_left();
+	edelib::str_trimleft(s);
 	UT_VERIFY( s == "some string" );
 
 	s = "                    some   string                                        ";
-	s.trim_left();
+	edelib::str_trimleft(s);
 	UT_VERIFY( s == "some   string                                        " );
 
-	s.trim_right();
+	edelib::str_trimright(s);
 	UT_VERIFY( s == "some   string" );
 
 	s = "\t                                some string            \t";
-	s.trim();
+	edelib::str_trim(s);
 	UT_VERIFY( s == "some string" );
 	UT_VERIFY( s.length() == 11 );
 
 	s.clear();
-	s.trim();
+	edelib::str_trim(s);
 	UT_VERIFY( s.empty() );
 
 	s = " aaa";
-	s.trim_left();
+	edelib::str_trimleft(s);
 	UT_VERIFY( s.length() == 3 );
 
 	s = " aaa";
-	s.trim_right();
+	edelib::str_trimright(s);
 	UT_VERIFY( s.length() == 4 );
 
 	s = "         \t             ";
-	s.trim_left();
+	edelib::str_trimleft(s);
 	UT_VERIFY( s.empty() );
 
 	s = "         \t             ";
-	s.trim_right();
+	edelib::str_trimright(s);
 	UT_VERIFY( s.empty() );
 
 	s = "         \t             ";
-	s.trim();
+	edelib::str_trim(s);
 	UT_VERIFY( s.empty() );
 }

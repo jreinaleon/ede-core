@@ -17,6 +17,7 @@
  * along with this library. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <edelib/StrUtil.h>
 #include <stdlib.h>
 #include <edelib/Missing.h>
 #include <edelib/Debug.h>
@@ -128,7 +129,7 @@ static String& signature_to_scheme(ArgSignatureList &lst, String &ret) {
 	}
 
 	/* clear ending spaces */
-	ret.trim();
+	edelib::str_trim(ret);
 	return ret;
 }
 
@@ -277,7 +278,7 @@ bool Entity::get_prototype_as_scheme(char *buf, int bufsz) {
 
 	String ret;
 	if(tp == ENTITY_SIGNAL) {
-		ret.printf("(dbus-signal \"%s\" \"%s\" \"%s\"", get_path(), get_interface(), get_name());
+		ret = edelib::str_format("(dbus-signal \"%s\" \"%s\" \"%s\"", get_path(), get_interface(), get_name());
 		if(args.empty()) {
 			ret += ")";
 		} else {
@@ -292,7 +293,7 @@ bool Entity::get_prototype_as_scheme(char *buf, int bufsz) {
 			ret += ')';
 		}
 	} else if(tp == ENTITY_METHOD) {
-		ret.printf("(dbus-call \"%s\" \"%s\" \"%s\" \"%s\"", get_service(), get_path(), get_interface(), get_name());
+		ret = edelib::str_format("(dbus-call \"%s\" \"%s\" \"%s\" \"%s\"", get_service(), get_path(), get_interface(), get_name());
 		if(args.empty())
 			ret += ")";
 		else {
@@ -308,7 +309,7 @@ bool Entity::get_prototype_as_scheme(char *buf, int bufsz) {
 		}
 	} else {
 		/* property */
-		ret.printf("(dbus-property-get \"%s\" \"%s\" \"%s\" \"%s\")", get_service(), get_path(), get_interface(), get_name());
+		ret = edelib::str_format("(dbus-property-get \"%s\" \"%s\" \"%s\" \"%s\")", get_service(), get_path(), get_interface(), get_name());
 	}
 
 	if(!ret.empty()) {

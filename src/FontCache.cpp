@@ -65,7 +65,7 @@ public:
 
 	const char *append(const char *n) {
 		String *s = new String(n);
-		s->trim();
+		str_trim(*s);
 		fonts.push_back(s);
 		return s->c_str();
 	}

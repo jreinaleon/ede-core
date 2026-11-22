@@ -110,7 +110,7 @@ set(EDELIB_SOURCES
   src/DateTime.cpp src/DesktopFile.cpp src/Directory.cpp src/File.cpp src/FileTest.cpp
   src/IconTheme.cpp src/Listener.cpp src/MimeType.cpp src/Nls.cpp src/Pty.cpp
   src/PtyProcess.cpp src/pcre/pcre.c src/Regex.cpp src/Resource.cpp src/Run.cpp
-  src/Sipc.cpp src/StrUtil.cpp src/String.cpp src/TempFile.cpp src/TiXml.cpp
+  src/Sipc.cpp src/StrUtil.cpp src/TempFile.cpp src/TiXml.cpp
   src/TiXmlParser.cpp src/ts/scheme.c src/ts/utf8.c src/Util.cpp
   src/xdgmime/xdgmime.c src/xdgmime/xdgmimealias.c src/xdgmime/xdgmimecache.c
   src/xdgmime/xdgmimeglob.c src/xdgmime/xdgmimeicon.c src/xdgmime/xdgmimeint.c
