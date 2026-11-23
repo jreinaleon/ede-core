@@ -21,7 +21,9 @@
 #ifndef __EDELIB_STRUTIL_H__
 #define __EDELIB_STRUTIL_H__
 
-#include "String.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
 
 #include <string>
 
@@ -71,7 +73,7 @@ EDELIB_API bool str_ends(const char* str, const char* test);
 EDELIB_API unsigned int str_hash(const char* str, unsigned int len = 0);
 
 /**
- * A generic String tokenizer (or spliter), similar to stringtok, but works on
+ * A generic std::string tokenizer (or spliter), similar to stringtok, but works on
  * given container (container that have push_back()). 
  *
  * If delimiter is not found * in container will be put whole string parameter 
@@ -85,9 +87,9 @@ EDELIB_API unsigned int str_hash(const char* str, unsigned int len = 0);
  * \param ws is delimiter by which we do splitting
  */
 template <typename Container>
-void stringtok(Container& c, const String& str, const char* ws = " \t\n") {
-	const String::size_type sz = str.length();
-	String::size_type i = 0, j = 0;
+void stringtok(Container& c, const std::string& str, const char* ws = " \t\n") {
+	const std::string::size_type sz = str.length();
+	std::string::size_type i = 0, j = 0;
 
 	while(i < sz) {
 		while((i < sz) && (strchr(ws, str[i]) != NULL))
@@ -106,7 +108,7 @@ void stringtok(Container& c, const String& str, const char* ws = " \t\n") {
 
 /**
  * Format a string using printf rules. There is no length limit.
- * \note This replaces String::printf().
+ * \note This replaces std::string::printf().
  */
 EDELIB_API std::string str_format(const char* fmt, ...);
 

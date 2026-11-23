@@ -1,4 +1,6 @@
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <list>
 #include <stdlib.h>
 #include <time.h>
@@ -22,7 +24,7 @@ void test_sort(Container& container, const char* name, unsigned int* array, unsi
 	std::cout << "test " << name << " sort: " << tim.elapsed() << std::endl;
 }
 
-void test_comb_sort(edelib::list<unsigned int>& container, unsigned int* array, unsigned int sz) {
+void test_comb_sort(std::list<unsigned int>& container, unsigned int* array, unsigned int sz) {
 	for(unsigned int i = 0; i < sz; i++)
 		container.push_back(array[i]);
 
@@ -44,7 +46,7 @@ int main() {
 	for(unsigned int i = 0; i < sz; i++)
 		array[i] = rand() % 50;
 
-	edelib::list<unsigned int> elst;
+	std::list<unsigned int> elst;
 	std::list<unsigned int> slst;
 
 	test_sort(elst, "edelib::list", array, sz);

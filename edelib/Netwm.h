@@ -25,7 +25,9 @@
 #include <FL/Fl_Image.H>
 #include <FL/x.H>
 
-#include "List.h"
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
 
 EDELIB_NS_BEGIN
 
@@ -291,7 +293,7 @@ void netwm_window_set_state(Window win, NetwmStateValue val, NetwmStateAction ac
  * \ingroup wm
  * Get all window states. Returns false if wasn't able to retrieve window state.
  */
-bool netwm_window_get_all_states(Window win, list<NetwmStateValue> &ret);
+bool netwm_window_get_all_states(Window win, std::list<NetwmStateValue> &ret);
 
 /**
  * \ingroup wm

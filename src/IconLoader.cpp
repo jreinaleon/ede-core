@@ -25,8 +25,12 @@
 #include <FL/Fl.H>
 #include <FL/Fl_Button.H>
 
-#include <edelib/List.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 #include <edelib/Debug.h>
 #include <edelib/IconLoader.h>
 
@@ -38,8 +42,8 @@ static const char* fallback_icon  = "empty";
 IconLoader* IconLoader::pinstance = NULL;
 
 struct IconLoaderItem {
-	String      name;
-	String      path;
+	std::string      name;
+	std::string      path;
 	IconContext context;
 	IconSizes   size;
 	int         size_wh;
@@ -47,8 +51,8 @@ struct IconLoaderItem {
 	Fl_Widget*  widget;
 };
 
-typedef list<IconLoaderItem*>           Items;
-typedef list<IconLoaderItem*>::iterator ItemsIter;
+typedef std::list<IconLoaderItem*>           Items;
+typedef std::list<IconLoaderItem*>::iterator ItemsIter;
 
 static IconLoaderItem* find_item(Items& items, const char* icon_name, IconSizes sz) {
 	ItemsIter it = items.begin(), it_end = items.end();
@@ -296,7 +300,7 @@ Fl_Shared_Image* IconLoader::get(const char* name,
 }
 
 /* static */
-String IconLoader::get_path(const char* name, IconSizes sz, IconContext ctx) {
+std::string IconLoader::get_path(const char* name, IconSizes sz, IconContext ctx) {
 	return IconLoader::instance()->get_icon_path(name, sz, ctx);
 }
 

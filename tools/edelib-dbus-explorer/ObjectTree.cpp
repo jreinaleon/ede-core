@@ -1,5 +1,5 @@
 /*
- * $Id: String.h 2839 2009-09-28 11:36:20Z karijes $
+ * $Id: std::string.h 2839 2009-09-28 11:36:20Z karijes $
  *
  * Copyright (c) 2005-2012 edelib authors
  *
@@ -23,10 +23,14 @@
 #include <edelib/Debug.h>
 #include <edelib/EdbusMessage.h>
 #include <edelib/TiXml.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <edelib/MenuItem.h>
 #include <edelib/Nls.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 #include <edelib/Missing.h>
 #include <edelib/StrUtil.h>
 
@@ -40,7 +44,7 @@ EDELIB_NS_USING(EdbusConnection)
 EDELIB_NS_USING(EdbusMessage)
 EDELIB_NS_USING(MenuItem)
 EDELIB_NS_USING(MenuButton)
-EDELIB_NS_USING(String)
+using std::string;
 EDELIB_NS_USING(str_ends)
 
 #define INTROSPECTABLE_INTERFACE "org.freedesktop.DBus.Introspectable"

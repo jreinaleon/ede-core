@@ -28,7 +28,9 @@
 #include <FL/Fl.H>
 #include <dbus/dbus.h>
 
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <edelib/EdbusConnection.h>
 #include <edelib/EdbusObjectPath.h>
 
@@ -39,11 +41,11 @@
 
 EDELIB_NS_BEGIN
 
-typedef list<DBusWatch*> WatchList;
-typedef list<DBusWatch*>::iterator WatchListIter;
+typedef std::list<DBusWatch*> WatchList;
+typedef std::list<DBusWatch*>::iterator WatchListIter;
 
-typedef list<const char*> ObjectPathList;
-typedef list<const char*>::iterator ObjectPathListIter;
+typedef std::list<const char*> ObjectPathList;
+typedef std::list<const char*>::iterator ObjectPathListIter;
 
 struct EdbusConnImpl {
 	DBusConnection* conn;

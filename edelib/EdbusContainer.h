@@ -21,14 +21,16 @@
 #ifndef __EDELIB_EDBUSCONTAINER_H__
 #define __EDELIB_EDBUSCONTAINER_H__
 
-#include "List.h"
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
 
 EDELIB_NS_BEGIN
 
 #ifndef SKIP_DOCS
 template <typename T>
 struct EdbusContainerImpl {
-	list<T> lst;
+	std::list<T> lst;
 	unsigned int ref;
 };
 #endif
@@ -54,12 +56,12 @@ public:
 	/**
 	 * Iterator type for container
 	 */
-	typedef typename list<T>::iterator iterator;
+	typedef typename std::list<T>::iterator iterator;
 
 	/**
 	 * Const iterator type for container
 	 */
-	typedef typename list<T>::const_iterator const_iterator;
+	typedef typename std::list<T>::const_iterator const_iterator;
 
 #ifndef SKIP_DOCS
 	typedef EdbusContainerImpl<T> EdbusContainerPrivate;

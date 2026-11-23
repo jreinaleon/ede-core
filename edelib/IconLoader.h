@@ -85,7 +85,7 @@ class EDELIB_API IconLoader {
 private:
 	static IconLoader* pinstance;
 
-	list<IconLoaderItem*> items;
+	std::list<IconLoaderItem*> items;
 	IconTheme*            curr_theme;
 
 	IconLoader();
@@ -169,7 +169,7 @@ public:
 	/**
 	 * Returns full path to given icon name. If icon wasn't found, returned string will be empty.
 	 */
-	static String get_path(const char* name, IconSizes sz, IconContext ctx = ICON_CONTEXT_ANY);
+	static std::string get_path(const char* name, IconSizes sz, IconContext ctx = ICON_CONTEXT_ANY);
 
 	/**
 	 * Load given icon and set widget to use it (it will call widget's image() function for that). This is 

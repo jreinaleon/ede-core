@@ -28,7 +28,7 @@
 EDELIB_NS_BEGIN
 
 struct DirWatchEntry { 
-	String name;         // directory full path
+	std::string name;         // directory full path
 	int flags;           // flags for this directory
 	FAMRequest request;  // request for this directory
 };
@@ -38,10 +38,10 @@ struct DirWatchImpl {
 	void* callback_data;
 	FAMConnection fc;
 
-	list<DirWatchEntry*> entries;
+	std::list<DirWatchEntry*> entries;
 };
 
-typedef list<DirWatchEntry*>::iterator DirEntryIter;
+typedef std::list<DirWatchEntry*>::iterator DirEntryIter;
 
 static void watch_callback(int fd, void* data) {
 	DirWatchImpl* impl = (DirWatchImpl*)data;

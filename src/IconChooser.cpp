@@ -45,15 +45,15 @@
 
 EDELIB_NS_BEGIN
 
-typedef list<String> StringList;
-typedef list<String>::iterator StringListIt;
+typedef std::list<std::string> StringList;
+typedef std::list<std::string>::iterator StringListIt;
 
 class IconChooser;
 
 class IconBox : public Fl_Button {
 private: 
 	char    *icon_name;
-	String   icon_path;
+	std::string   icon_path;
 	Fl_Color saved_color;
 	IconChooser *chooser;
 
@@ -63,8 +63,8 @@ public:
 
 	void set_chooser(IconChooser *c) { chooser = c; }
 	void select_only_me(void);
-	void set_icon_name_and_path(const String& s);
-	const String& get_icon_path(void) const { return icon_path; }
+	void set_icon_name_and_path(const std::string& s);
+	const std::string& get_icon_path(void) const { return icon_path; }
 	int handle(int event);
 };
 
@@ -72,7 +72,7 @@ class IconChooser : public Fl_Double_Window {
 private:
 	friend class IconBox;
 
-	String ret, start;
+	std::string ret, start;
 	bool browsed_icon;  /* user manually found icon */
 
 	IconBox   *current; /* currently selected */
@@ -94,7 +94,7 @@ public:
 		ret = ic;
 	}
 
-	String& get_ret(void) { return ret; }
+	std::string& get_ret(void) { return ret; }
 	bool is_browsed_icon(void) { return browsed_icon; }
 };
 
@@ -129,7 +129,7 @@ void IconBox::select_only_me(void) {
 	}
 }
 
-void IconBox::set_icon_name_and_path(const String& s) {
+void IconBox::set_icon_name_and_path(const std::string& s) {
 	char *ptr;
 	int W = 0, H = 0, len;
 
@@ -247,7 +247,7 @@ void IconChooser::load_from_list(StringList &lst) {
 	StringListIt it = lst.begin(), ite = lst.end();
 
 	/*
-	 * lst_info contains coresponding indexes with list<String> so we can deduce what
+	 * lst_info contains coresponding indexes with std::list<std::string> so we can deduce what
 	 * files to skip (not readable image or dimensions greater than allowed); skippable are marked as 0
 	 */
 	int *lst_info = new int[lst.size()];
@@ -338,7 +338,7 @@ void IconChooser::load(IconSizes sz, IconContext ctx) {
 	load_from_list(lst);
 }
 
-String icon_chooser(const char *dir) {
+std::string icon_chooser(const char *dir) {
 	E_ASSERT(dir != NULL);
 
 	IconChooser ic;
@@ -351,7 +351,7 @@ String icon_chooser(const char *dir) {
 	return ic.get_ret();
 }
 
-String icon_chooser(IconSizes sz, IconContext ctx, bool always_full_path, bool *outside_theme_ret) {
+std::string icon_chooser(IconSizes sz, IconContext ctx, bool always_full_path, bool *outside_theme_ret) {
 	IconChooser ic;
 	ic.load(sz, ctx);
 
@@ -362,7 +362,7 @@ String icon_chooser(IconSizes sz, IconContext ctx, bool always_full_path, bool *
 	if(outside_theme_ret)
 		*outside_theme_ret = ic.is_browsed_icon();
 
-	String &ret = ic.get_ret();
+	std::string &ret = ic.get_ret();
 
 	if(!always_full_path && !ic.is_browsed_icon() && ret.length() > 0) {
 		char *p, *e;
@@ -375,7 +375,7 @@ String icon_chooser(IconSizes sz, IconContext ctx, bool always_full_path, bool *
 		e = (char*)strrchr((const char*)p, '.');
 		if(e) *e = '\0';
 
-		return String(p);
+		return std::string(p);
 	}
 
 	return ret;

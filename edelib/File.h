@@ -22,7 +22,9 @@
 #define __EDELIB_FILE_H__
 
 #include <stdio.h>
-#include "String.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
 
 EDELIB_NS_BEGIN
 
@@ -291,7 +293,7 @@ EDELIB_API bool file_rename(const char* from, const char* to);
  * \param fname file to look for
  * \param skip_link if true symbolic links are ignored
  */
-EDELIB_API String file_path(const char* fname, bool skip_link = false);
+EDELIB_API std::string file_path(const char* fname, bool skip_link = false);
 
 EDELIB_NS_END
 #endif

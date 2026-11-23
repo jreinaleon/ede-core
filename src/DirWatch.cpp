@@ -23,10 +23,14 @@
 #endif
 
 #include <edelib/DirWatch.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 #include <edelib/Debug.h>
 #include <edelib/Directory.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 
 /*
  * NOTE: DirWatch.cpp revision 2081 contained dnotify implementation

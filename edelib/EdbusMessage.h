@@ -21,7 +21,9 @@
 #ifndef __EDELIB_EDBUSMESSAGE_H__
 #define __EDELIB_EDBUSMESSAGE_H__
 
-#include "List.h"
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
 #include "EdbusData.h"
 
 struct DBusMessage;
@@ -106,7 +108,7 @@ private:
 	friend class EdbusConnection;
 
 	EdbusMessageImpl* dm;
-	list<EdbusData> msg_content;
+	std::list<EdbusData> msg_content;
 
 	void from_dbus_message(DBusMessage* m);
 	DBusMessage* to_dbus_message(void) const;
@@ -116,12 +118,12 @@ public:
 	/**
 	 * Declare EdbusMessage iterator.
 	 */
-	typedef list<EdbusData>::iterator iterator;
+	typedef std::list<EdbusData>::iterator iterator;
 
 	/**
 	 * Declare EdbusMessage const iterator.
 	 */
-	typedef list<EdbusData>::const_iterator const_iterator;
+	typedef std::list<EdbusData>::const_iterator const_iterator;
 
 	/**
 	 * Create an empty EdbusMessage object. Nothing will be allocated

@@ -1,7 +1,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <edelib/TiXml.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 
 #include "UnitTest.h"
 

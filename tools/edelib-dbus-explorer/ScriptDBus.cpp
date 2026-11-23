@@ -1,6 +1,6 @@
 
 /*
- * $Id: String.h 2839 2009-09-28 11:36:20Z karijes $
+ * $Id: std::string.h 2839 2009-09-28 11:36:20Z karijes $
  *
  * Copyright (c) 2005-2012 edelib authors
  *
@@ -32,7 +32,7 @@
 #include "ScriptEditor.h"
 #include "Help.h"
 
-EDELIB_NS_USING(String)
+using std::string;
 EDELIB_NS_USING(EdbusConnection)
 EDELIB_NS_USING(EdbusMessage)
 EDELIB_NS_USING(EdbusData)
@@ -54,7 +54,7 @@ static bool dbus_binding_loaded = false;
 /* TODO: find better way to handle this, or add edelib_scheme_error inside Scheme.h */
 #define LOCAL_SCHEME_ERROR(scm, str) do {                       \
     E_ASSERT(curr_editor != NULL && "You have NULL editor???"); \
-    String ss = "\n;; Error: ";                                 \
+    std::string ss = "\n;; Error: ";                                 \
     ss += str;                                                  \
     curr_editor->append_result(ss.c_str());                     \
 } while(0)

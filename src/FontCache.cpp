@@ -26,8 +26,12 @@
 #include <edelib/FontCache.h>
 #include <edelib/Directory.h>
 #include <edelib/StrUtil.h>
-#include <edelib/String.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <edelib/Util.h>
 #include <edelib/Debug.h>
 #include <edelib/Missing.h>
@@ -49,8 +53,8 @@
 
 EDELIB_NS_BEGIN
 
-typedef list<String*>           StrList;
-typedef list<String*>::iterator StrListIt;
+typedef std::list<std::string*>           StrList;
+typedef std::list<std::string*>::iterator StrListIt;
 
 /* class to allow static storage of font names */
 class FontHolder {
@@ -64,7 +68,7 @@ public:
 	}
 
 	const char *append(const char *n) {
-		String *s = new String(n);
+		std::string *s = new std::string(n);
 		str_trim(*s);
 		fonts.push_back(s);
 		return s->c_str();
@@ -147,7 +151,7 @@ bool FontCache::load(const char *dir, const char *db, const char *prefix) {
 	/* do not load already loaded */
 	if(priv && priv->db) return true;
 
-	String path = dir;
+	std::string path = dir;
 	path.append(E_DIR_SEPARATOR_STR);
 	if(prefix) path.append(prefix);
 	path.append(E_DIR_SEPARATOR_STR).append(db);
@@ -193,7 +197,7 @@ bool FontCache::load(const char *dir, const char *db, const char *prefix) {
 }
 
 bool FontCache::load(void) {
-	String path = user_cache_dir();
+	std::string path = user_cache_dir();
 	return load(path.c_str());
 }
 
@@ -327,12 +331,12 @@ void FontCache::for_each_font(void (*func) (const char *, FontInfo *, void *), v
 
 static void font_it_cb(const char *f, FontInfo *fi, void *data) {
 	StrList *slist = (StrList*)data;
-	String *str = new String(f);
+	std::string *str = new std::string(f);
 	slist->push_back(str);
 }
 
 /* TODO: bug in edelib */
-static bool sort_func(String* const &s1, String* const &s2) {
+static bool sort_func(std::string* const &s1, std::string* const &s2) {
 	return *s1 < *s2;
 }
 
@@ -342,7 +346,7 @@ void FontCache::for_each_font_sorted(void (*func) (const char *, FontInfo *, voi
 
 	datum   key, val;
 	StrList slist;
-	String  *sp;
+	std::string  *sp;
 
 	for_each_font(font_it_cb, (void*)&slist);
 	slist.sort(sort_func);
@@ -370,7 +374,7 @@ int FontCache::init_db(const char *dir, const char *db, const char *prefix) {
 	E_RETURN_VAL_IF_FAIL(dir != NULL, -1);
 	E_RETURN_VAL_IF_FAIL(db != NULL, -1);
 
-	String path = dir;
+	std::string path = dir;
 	path.append(E_DIR_SEPARATOR_STR);
 	if(prefix) path.append(prefix);
 
@@ -452,7 +456,7 @@ int FontCache::init_db(const char *dir, const char *db, const char *prefix) {
 }
 
 int FontCache::init_db(void) {
-	String path = user_cache_dir();
+	std::string path = user_cache_dir();
 	return FontCache::init_db(path.c_str());
 }
 

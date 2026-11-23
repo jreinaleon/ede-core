@@ -1,5 +1,5 @@
 /*
- * $Id: String.h 2839 2009-09-28 11:36:20Z karijes $
+ * $Id: std::string.h 2839 2009-09-28 11:36:20Z karijes $
  *
  * Copyright (c) 2005-2012 edelib authors
  *
@@ -21,18 +21,20 @@
 #include <stdlib.h>
 #include <edelib/Missing.h>
 #include <edelib/Debug.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 
 #include "Entity.h"
 #include "Default.h"
 
-EDELIB_NS_USING(list)
-EDELIB_NS_USING(String)
+using std::list;
+using std::string;
 
 #define MAX_STRSZ 256
 #define STR_CMP(s1, s2) (strcmp((s1), (s2)) == 0)
 
-static bool basic_signature_char_to_string(char sig, String &ret) {
+static bool basic_signature_char_to_string(char sig, std::string &ret) {
 	switch(sig) {
 		case 'y':
 			ret = "byte";
@@ -80,8 +82,8 @@ static bool basic_signature_char_to_string(char sig, String &ret) {
 	return true;
 }
 
-/* try to return DBus signature tags as readable content, like 'a' -> Array or 's' -> String */
-static void signature_to_readable(const char *sig, String &ret) {
+/* try to return DBus signature tags as readable content, like 'a' -> Array or 's' -> std::string */
+static void signature_to_readable(const char *sig, std::string &ret) {
 	int len = edelib_strnlen(sig, MAX_STRSZ);
 	if(len == 1 && basic_signature_char_to_string(sig[0], ret))
 		return;
@@ -89,11 +91,11 @@ static void signature_to_readable(const char *sig, String &ret) {
 	ret = sig;
 }
 
-static String& signature_to_scheme(ArgSignatureList &lst, String &ret) {
+static std::string& signature_to_scheme(ArgSignatureList &lst, std::string &ret) {
 	/* if there are no arguments, do nothing */
 	if(lst.empty()) return ret;
 
-	String basic_type;
+	std::string basic_type;
 	ArgSignatureListIt it = lst.begin(), ite = lst.end();
 	bool args_start = false;
 
@@ -193,7 +195,7 @@ bool Entity::get_prototype(char *buf, int bufsz) {
 	E_RETURN_VAL_IF_FAIL(name != NULL, false);
 	E_RETURN_VAL_IF_FAIL(tp != ENTITY_NONE, false);
 
-	String ret;
+	std::string ret;
 	if(args.empty()) {
 		ret = "void ";
 		ret += name;
@@ -238,7 +240,7 @@ bool Entity::get_prototype(char *buf, int bufsz) {
 			/* arguments */
 			ret += "(";
 
-			String tmp;
+			std::string tmp;
 			bool   have_something = false;
 
 			for(it = args.begin(); it != ite; ++it) {
@@ -276,13 +278,13 @@ bool Entity::get_prototype_as_scheme(char *buf, int bufsz) {
 	E_RETURN_VAL_IF_FAIL(name != NULL, false);
 	E_RETURN_VAL_IF_FAIL(tp != ENTITY_NONE, false);
 
-	String ret;
+	std::string ret;
 	if(tp == ENTITY_SIGNAL) {
 		ret = edelib::str_format("(dbus-signal \"%s\" \"%s\" \"%s\"", get_path(), get_interface(), get_name());
 		if(args.empty()) {
 			ret += ")";
 		} else {
-			String scm_params;
+			std::string scm_params;
 			signature_to_scheme(args, scm_params);
 
 			if(!scm_params.empty()) {
@@ -297,7 +299,7 @@ bool Entity::get_prototype_as_scheme(char *buf, int bufsz) {
 		if(args.empty())
 			ret += ")";
 		else {
-			String scm_params;
+			std::string scm_params;
 			signature_to_scheme(args, scm_params);
 
 			if(!scm_params.empty()) {

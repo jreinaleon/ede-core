@@ -21,8 +21,12 @@
 #ifndef __EDELIB_DIRECTORY_H__
 #define __EDELIB_DIRECTORY_H__
 
-#include "String.h"
-#include "List.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
 
 /**
  * \ingroup macros
@@ -96,7 +100,7 @@ EDELIB_API bool dir_rename(const char* from, const char* to);
  *
  * This function is alternative to this code:
  * \code
- *   list<String> dlist;
+ *   std::list<std::string> dlist;
  *   dir_list(path, dlist);
  *   dlist.empty() == true;
  * \endcode
@@ -106,14 +110,14 @@ EDELIB_API bool dir_rename(const char* from, const char* to);
 EDELIB_API bool dir_empty(const char* name);
 
 /**
- * Returns user home directory or empty String if fails 
+ * Returns user home directory or empty std::string if fails 
  */
-EDELIB_API String dir_home(void);
+EDELIB_API std::string dir_home(void);
 
 /** 
- * Returns current directory or empty String if fails 
+ * Returns current directory or empty std::string if fails 
  */
-EDELIB_API String dir_current(void);
+EDELIB_API std::string dir_current(void);
 
 /**
  * List content of given directory. If directory is accessible, given
@@ -132,7 +136,7 @@ EDELIB_API String dir_current(void);
  * \param show_hidden if set will show hidden files
  * \param show_dots if set will show <em>.</em> and <em>..</em> directories
  */
-EDELIB_API bool dir_list(const char* dir, list<String>& lst, bool full_path = false, bool show_hidden = false,
+EDELIB_API bool dir_list(const char* dir, std::list<std::string>& lst, bool full_path = false, bool show_hidden = false,
 		bool show_dots = false);
 
 EDELIB_NS_END

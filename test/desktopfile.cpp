@@ -91,8 +91,8 @@ UT_FUNC(DesktopFileTest2, "Test DesktopFile class (2)")
 	UT_VERIFY( desk.only_show_in(buff, 256) == true );
 	UT_VERIFY( STR_EQUAL(buff, "EDE;gnome;") );
 
-	list<String> lret;
-	list<String>::iterator first;
+	std::list<std::string> lret;
+	std::list<std::string>::iterator first;
 
 	UT_VERIFY( desk.only_show_in(lret) == true );
 	UT_VERIFY( lret.size() == 2 );
@@ -150,7 +150,7 @@ UT_FUNC(DesktopFileTest3, "Test DesktopFile class (3)")
 		return;
 	}
 
-	list<String> lst;
+	std::list<std::string> lst;
 	lst.push_back("foo1");
 	lst.push_back("foo2");
 	lst.push_back("foo3");

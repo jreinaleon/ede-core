@@ -22,7 +22,9 @@
 #define __EDELIB_TEMPFILE_H__
 
 #include <stdio.h>
-#include "String.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
 
 EDELIB_NS_BEGIN
 
@@ -45,7 +47,7 @@ private:
 	FILE   *stream;
 	bool    auto_del;
 	bool    no_close;
-	String  filename;
+	std::string  filename;
 	
 	E_DISABLE_CLASS_COPY(TempFile)
 public:

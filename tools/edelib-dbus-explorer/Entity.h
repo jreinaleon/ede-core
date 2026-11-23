@@ -1,5 +1,5 @@
 /*
- * $Id: String.h 2839 2009-09-28 11:36:20Z karijes $
+ * $Id: std::string.h 2839 2009-09-28 11:36:20Z karijes $
  *
  * Copyright (c) 2005-2012 edelib authors
  *
@@ -20,7 +20,9 @@
 #ifndef __EDELIB_DBUS_EXPLORER_ENTITY_H__
 #define __EDELIB_DBUS_EXPLORER_ENTITY_H__
 
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 
 enum EntityType {
 	ENTITY_NONE,
@@ -46,8 +48,8 @@ struct ArgSignature {
 	~ArgSignature();
 };
 
-typedef EDELIB_NS_PREPEND(list<ArgSignature*>) ArgSignatureList;
-typedef EDELIB_NS_PREPEND(list<ArgSignature*>::iterator) ArgSignatureListIt;
+typedef std::list<ArgSignature*> ArgSignatureList;
+typedef std::list<ArgSignature*>::iterator ArgSignatureListIt;
 
 /*
  * Entity is interface meta member; this means, entity can be member, signal or

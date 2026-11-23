@@ -1,5 +1,5 @@
 /*
- * $Id: String.h 2839 2009-09-28 11:36:20Z karijes $
+ * $Id: std::string.h 2839 2009-09-28 11:36:20Z karijes $
  *
  * Copyright (c) 2005-2012 edelib authors
  *
@@ -23,7 +23,9 @@
 #include <edelib/EdbusConnection.h>
 #include <edelib/Debug.h>
 #include <edelib/Missing.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 
 #include "ScriptEditor.h"
 #include "ScriptDBus.h"
@@ -31,7 +33,7 @@
 
 EDELIB_NS_USING(SchemeEditor)
 EDELIB_NS_USING(EdbusConnection)
-EDELIB_NS_USING(String)
+using std::string;
 
 static char eval_buf[EDELIB_DBUS_EXPLORER_DEFAULT_SCRIPT_EVAL_BUFSIZE];
 
@@ -131,7 +133,7 @@ void ScriptEditor::eval_selection(bool print, bool macroexpand) {
 	edelib_scheme_set_output_port_string(sc, eval_buf, eval_buf + sizeof(eval_buf) - 1);
 
 	if(print) {
-		String buf = "(display ";
+		std::string buf = "(display ";
 
 		/* made intentionally that macro expansion only works when 'print' is set to true */
 		if(macroexpand)

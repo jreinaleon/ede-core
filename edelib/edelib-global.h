@@ -47,6 +47,12 @@
 # define EDELIB_NS_END
 #endif
 
+#ifdef __cplusplus
+/* Declare the namespace so EDELIB_NS_USE works even in files that include no other edelib header. */
+EDELIB_NS_BEGIN
+EDELIB_NS_END
+#endif
+
 /**
  * \def EDELIB_NS_USE
  * \ingroup macros
@@ -110,7 +116,7 @@
  * \ingroup macros
  * Import given list of names, by using EDELIB_NS_USING on each, like:
  * \code
- *   EDELIB_NS_USING_LIST(3, (String, List, foreign_callback_add))
+ *   EDELIB_NS_USING_LIST(3, (std::string, List, foreign_callback_add))
  * \endcode
  *
  * Notice given number; it should always match list size.

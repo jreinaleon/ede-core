@@ -21,8 +21,12 @@
 #ifndef __EDELIB_UTIL_H__
 #define __EDELIB_UTIL_H__
 
-#include "String.h"
-#include "List.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
 
 EDELIB_NS_BEGIN
 
@@ -31,30 +35,30 @@ EDELIB_NS_BEGIN
  * configuration files. Place is determined according to the
  * XDG Base Directory Specification.
  *
- * \return filled String with path or empty String if fails <b>without</b>
+ * \return filled std::string with path or empty std::string if fails <b>without</b>
  * directory separator at the end
  * */
-EDELIB_API String user_config_dir(void);
+EDELIB_API std::string user_config_dir(void);
 
 /** 
  * Get default directory where should be stored user specific
  * data files like icons. Place is determined according to the
  * XDG Base Directory Specification.
  *
- * \return filled String with path or empty String if fails <b>without</b>
+ * \return filled std::string with path or empty std::string if fails <b>without</b>
  * directory separator at the end
  * */
-EDELIB_API String user_data_dir(void);
+EDELIB_API std::string user_data_dir(void);
 
 /** 
  * Get default directory where should be stored application specific
  * cached data. Place is determined according to the
  * XDG Base Directory Specification.
  *
- * \return filled String with path or empty String if fails <b>without</b>
+ * \return filled std::string with path or empty std::string if fails <b>without</b>
  * directory separator at the end
  * */
-EDELIB_API String user_cache_dir(void);
+EDELIB_API std::string user_cache_dir(void);
 
 /**
  * Get a list of directories where configuration files should be searched.
@@ -63,7 +67,7 @@ EDELIB_API String user_cache_dir(void);
  * \return a size of list
  * \param lst is where to put founded data
  */
-EDELIB_API int system_config_dirs(list<String>& lst);
+EDELIB_API int system_config_dirs(std::list<std::string>& lst);
 
 /**
  * Get a list of directories where data files should be searched.
@@ -72,7 +76,7 @@ EDELIB_API int system_config_dirs(list<String>& lst);
  * \return a size of list
  * \param lst is where to put founded data
  */
-EDELIB_API int system_data_dirs(list<String>& lst);
+EDELIB_API int system_data_dirs(std::list<std::string>& lst);
 
 /**
  * This function will construct a path, separating each item with E_DIR_SEPARATOR separator.
@@ -110,7 +114,7 @@ EDELIB_API int system_data_dirs(list<String>& lst);
  * \param p2 optional second; if is NULL (default), it is ignored
  * \param p3 optional third; if is NULL (default), it is ignored
  */
-EDELIB_API String build_filename(const char* p1, const char* p2 = NULL, const char* p3 = NULL);
+EDELIB_API std::string build_filename(const char* p1, const char* p2 = NULL, const char* p3 = NULL);
 
 EDELIB_NS_END
 #endif

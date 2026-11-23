@@ -32,7 +32,9 @@
 #include <edelib/Sipc.h>
 #include <edelib/Listener.h>
 #include <edelib/Debug.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 
 #ifndef UNIX_PATH_MAX
 # define UNIX_PATH_MAX 108
@@ -43,8 +45,8 @@
 
 EDELIB_NS_BEGIN
 
-typedef list<SipcClientPrivate*> ConnectionList;
-typedef list<SipcClientPrivate*>::iterator ConnectionListIter;
+typedef std::list<SipcClientPrivate*> ConnectionList;
+typedef std::list<SipcClientPrivate*>::iterator ConnectionListIter;
 
 static void server_cb(int fd, void* data);
 

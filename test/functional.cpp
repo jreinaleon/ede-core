@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <ctype.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <edelib/Functional.h>
 #include "UnitTest.h"
 
@@ -20,7 +22,7 @@ static int inc(int a) {
 
 UT_FUNC(TestFilter, "Test filter()")
 {
-	list<char> lc, lcf;
+	std::list<char> lc, lcf;
 	lc.push_back('a');
 	lc.push_back('c');
 	lc.push_back('b');
@@ -30,7 +32,7 @@ UT_FUNC(TestFilter, "Test filter()")
 
 	UT_VERIFY( filter(filter_char, lc, lcf) == 2 );
 
-	list<char>::iterator cit = lcf.begin();
+	std::list<char>::iterator cit = lcf.begin();
 	for(; cit != lcf.end(); ++cit)
 		UT_VERIFY( *cit == 'c' );
 
@@ -46,7 +48,7 @@ UT_FUNC(TestFilter, "Test filter()")
 
 UT_FUNC(TestMap, "Test map()")
 {
-	list<char> c, U;
+	std::list<char> c, U;
 	const char* s = "test string";
 	const char* s1 = "TEST STRING";
 	for(int i = 0; i < 11; i++)
@@ -55,13 +57,13 @@ UT_FUNC(TestMap, "Test map()")
 	for(int i = 0; i < 11; i++)
 		U.push_back(s1[i]);
 
-	list<char> u;
+	std::list<char> u;
 	map(to_upper, c, u);
 
 	UT_VERIFY( u == U );
 
-	list<int> li, li2;
-	list<int>::iterator li2_it, li_it;
+	std::list<int> li, li2;
+	std::list<int>::iterator li2_it, li_it;
 
 	for(int i = 0; i < 20; i++)
 		li.push_back(i);

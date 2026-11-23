@@ -21,8 +21,12 @@
 #ifndef __EDELIB_REGEX_H__
 #define __EDELIB_REGEX_H__
 
-#include "List.h"
-#include "String.h"
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
 
 EDELIB_NS_BEGIN
 
@@ -103,7 +107,7 @@ private:
 	E_DISABLE_CLASS_COPY(Regex)
 public:
 	/** Shortcut for the list of RegexMatch */
-	typedef list<RegexMatch> MatchVec;
+	typedef std::list<RegexMatch> MatchVec;
 
 	/**
 	 * Empty constructor
@@ -164,7 +168,7 @@ public:
 	 * \param ls is list where to put data
 	 * \param match_mode is OR-ed RegexMatchMode value
 	 */
-	int split(const char* str, list<String>& ls, int match_mode = 0);
+	int split(const char* str, std::list<std::string>& ls, int match_mode = 0);
 
 	/**
 	 * Return error in string form. Returned value points to static data and <b>must not</b> be modified or cleared

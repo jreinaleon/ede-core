@@ -264,7 +264,7 @@ bool MessageBox::set_icon(const char* path) {
 bool MessageBox::set_theme_icon(const char* name) {
 	E_RETURN_VAL_IF_FAIL(IconLoader::inited(), false);
 
-	String p = IconLoader::get_path(name, ICON_SIZE_MEDIUM);
+	std::string p = IconLoader::get_path(name, ICON_SIZE_MEDIUM);
 	if(p.empty())
 		return false;
 

@@ -21,7 +21,9 @@
 #ifndef __EDELIB_ICONCHOOSER_H__
 #define __EDELIB_ICONCHOOSER_H__
 
-#include "String.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
 #include "IconTheme.h"
 
 EDELIB_NS_BEGIN
@@ -41,7 +43,7 @@ EDELIB_NS_BEGIN
  * \return full path to choosed icon, or empty string if directory is inaccessible, or pressed Cancel
  * \param dir a path to directory that contains icons
  */
-EDELIB_API String icon_chooser(const char *dir);
+EDELIB_API std::string icon_chooser(const char *dir);
 
 /**
  * \ingroup widgets
@@ -59,7 +61,7 @@ EDELIB_API String icon_chooser(const char *dir);
  * \param always_full_path if set, icons will not be stripped
  * \param outside_theme_ret if variable was given, returns true if icon was selected inside or outside icon theme
  */
-EDELIB_API String icon_chooser(IconSizes sz, IconContext ctx = ICON_CONTEXT_ANY, bool always_full_path = false, bool *outside_theme_ret = NULL);
+EDELIB_API std::string icon_chooser(IconSizes sz, IconContext ctx = ICON_CONTEXT_ANY, bool always_full_path = false, bool *outside_theme_ret = NULL);
 
 EDELIB_NS_END
 #endif

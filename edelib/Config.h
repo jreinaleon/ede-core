@@ -22,7 +22,9 @@
 #define __EDELIB_CONFIG_H__
 
 #include <stdio.h>
-#include "List.h"
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
 
 EDELIB_NS_BEGIN
 
@@ -45,11 +47,11 @@ class ConfigSection;
 struct ConfigEntry;
 
 #ifndef SKIP_DOCS
-typedef list<ConfigEntry*> EntryList;
-typedef list<ConfigEntry*>::iterator EntryListIter;
+typedef std::list<ConfigEntry*> EntryList;
+typedef std::list<ConfigEntry*>::iterator EntryListIter;
 
-typedef list<ConfigSection*> SectionList;
-typedef list<ConfigSection*>::iterator SectionListIter;
+typedef std::list<ConfigSection*> SectionList;
+typedef std::list<ConfigSection*>::iterator SectionListIter;
 #endif
 
 /**

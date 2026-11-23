@@ -1,5 +1,5 @@
 /*
- * $Id: String.h 2839 2009-09-28 11:36:20Z karijes $
+ * $Id: std::string.h 2839 2009-09-28 11:36:20Z karijes $
  *
  * Widget with animation support
  * Copyright (c) 2005-2012 edelib authors
@@ -29,8 +29,8 @@
 
 EDELIB_NS_BEGIN
 
-typedef list<Fl_Image*> ImageList;
-typedef list<Fl_Image*>::iterator ImageListIt;
+typedef std::list<Fl_Image*> ImageList;
+typedef std::list<Fl_Image*>::iterator ImageListIt;
 
 /* simple hack to get Fl_Image without Fl_Shared_Image object */
 struct MySharedImage : public Fl_Shared_Image {

@@ -49,10 +49,10 @@ UT_FUNC(RegexSplitTest, "Test regex split")
 {
 	Regex rx;
 	rx.compile("[ \t]+");
-	list<String> ls;
+	std::list<std::string> ls;
 	UT_VERIFY( rx.split("this is 1234 sample", ls) == 4 );
 
-	list<String>::iterator it = ls.begin();
+	std::list<std::string>::iterator it = ls.begin();
 
 	UT_VERIFY( (*it) == "this" ); ++it;
 	UT_VERIFY( (*it) == "is" ); ++it;
@@ -73,8 +73,8 @@ UT_FUNC(RegexSplitTest, "Test regex split")
 UT_FUNC(RegexSplitTest2, "Test regex wrinkle split")
 {
 	Regex rx;
-	list<String> ls;
-	list<String>::iterator it;
+	std::list<std::string> ls;
+	std::list<std::string>::iterator it;
 
 	/*
 	 * if split() internaly is not checked, this will go into infinite loop

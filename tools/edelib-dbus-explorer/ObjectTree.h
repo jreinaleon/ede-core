@@ -1,5 +1,5 @@
 /*
- * $Id: String.h 2839 2009-09-28 11:36:20Z karijes $
+ * $Id: std::string.h 2839 2009-09-28 11:36:20Z karijes $
  *
  * Copyright (c) 2005-2012 edelib authors
  *
@@ -23,13 +23,15 @@
 #include <FL/Fl_Tree.H>
 #include <FL/Fl_Text_Buffer.H>
 #include <edelib/EdbusConnection.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <edelib/MenuButton.h>
 
 class Entity;
 
-typedef EDELIB_NS_PREPEND(list<Entity*>) EntityList;
-typedef EDELIB_NS_PREPEND(list<Entity*>::iterator) EntityListIt;
+typedef std::list<Entity*> EntityList;
+typedef std::list<Entity*>::iterator EntityListIt;
 
 class ObjectTree : public Fl_Tree {
 private:

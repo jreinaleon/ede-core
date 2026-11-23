@@ -22,8 +22,12 @@
 #define __EDELIB_DESKTOPFILE_H__
 
 #include "Config.h"
-#include "String.h"
-#include "List.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
 
 EDELIB_NS_BEGIN
 
@@ -219,7 +223,7 @@ public:
 	 * Get list of values from <em>OnlyShowIn</em> key.
 	 * If key wasn't found, list will not be altered.
 	 */
-	bool only_show_in(list<String>& lst);
+	bool only_show_in(std::list<std::string>& lst);
 
 	/**
 	 * Get full value from <em>NotShowIn</em>. This value
@@ -231,7 +235,7 @@ public:
 	 * Get list of values from <em>NotShowIn</em> key.
 	 * If key wasn't found, list will not be altered.
 	 */
-	bool not_show_in(list<String>& lst);
+	bool not_show_in(std::list<std::string>& lst);
 
 	/**
 	 * Set type of desktop file
@@ -307,13 +311,13 @@ public:
 	 * Set OnlyShowIn key. Note that only OnlyShowIn or NotShowIn keys
 	 * can exists. If one of them is already set, this function will do nothing.
 	 */
-	void set_only_show_in(const list<String>& lst);
+	void set_only_show_in(const std::list<std::string>& lst);
 
 	/**
 	 * Set NotShowIn key. Note that only OnlyShowIn or NotShowIn keys
 	 * can exists. If one of them is already set, this function will do nothing.
 	 */
-	void set_not_show_in(const list<String>& lst);
+	void set_not_show_in(const std::list<std::string>& lst);
 };
 
 EDELIB_NS_END

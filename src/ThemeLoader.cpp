@@ -200,9 +200,9 @@ bool ThemeLoader::load(const char *name, const char *prefix) {
 	E_RETURN_VAL_IF_FAIL(priv, false);
 
 	/* 'themes' is the main directory where we keep our themes. It is also compatible name with other desktops */
-	String n = build_filename("themes", name);
+	std::string n = build_filename("themes", name);
 
-	String path = Resource::find_data(n.c_str(), RES_SYS_ONLY, prefix);
+	std::string path = Resource::find_data(n.c_str(), RES_SYS_ONLY, prefix);
 	if(path.empty())
 		return false;
 
@@ -222,7 +222,7 @@ bool ThemeLoader::load_with_path(const char *path) {
 	if(t->loaded()) 
 		t->clear();
 
-	String p = build_filename(path, "main.ewt");
+	std::string p = build_filename(path, "main.ewt");
 	bool ret = t->load(p.c_str());
 
 	/* change the look if theme loaded successfully */

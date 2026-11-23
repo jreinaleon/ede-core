@@ -1,4 +1,6 @@
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 #include "timer.hpp"
 #include <stdlib.h>
 #include <iostream>
@@ -117,8 +119,8 @@ int main(int argc, char** argv)
 
 	std::cout << "repeat: " << repeat << " loops: " << loops << "\n";
 	std::cout << "-------------------------------------------------\n";
-	std::cout << "Test for edelib::String" << std::endl;
-	test_str<edelib::String>(repeat, loops);
+	std::cout << "Test for std::string" << std::endl;
+	test_str<std::string>(repeat, loops);
 
 	std::cout << std::endl;
 

@@ -77,7 +77,7 @@ struct Theme_P {
 };
 
 /*
- * dirname()-like implementation. String must be copied first as real dirname() requires.
+ * dirname()-like implementation. std::string must be copied first as real dirname() requires.
  * NOTE: it does not implements the case: dirname("/foo/") == "/".
  */
 static char *local_dirname(char *path) {
@@ -138,7 +138,7 @@ static pointer theme_error_hook(scheme *ss, pointer args) {
 	if(!t->err_func) return ss->F;
 
 	pointer arg, a = args;
-	String buf;
+	std::string buf;
 
 	for(; a != ss->NIL; a = ss->vptr->pair_cdr(a)) {
 		arg = ss->vptr->pair_car(a);

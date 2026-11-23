@@ -20,7 +20,9 @@
 
 #include <string.h>
 #include <edelib/ForeignCallback.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <edelib/StrUtil.h>
 #include <FL/x.H>
 #include <FL/Fl.H>
@@ -36,8 +38,8 @@ struct ForeignCallbackInfo {
 	void            *data;
 };
 
-typedef list<ForeignCallbackInfo> CallbackList;
-typedef list<ForeignCallbackInfo>::iterator CallbackListIt;
+typedef std::list<ForeignCallbackInfo> CallbackList;
+typedef std::list<ForeignCallbackInfo>::iterator CallbackListIt;
 
 static Atom         _XA_EDELIB_FOREIGN_CALLBACK = 0;
 static CallbackList callback_list;

@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <edelib/StrUtil.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 #include <stdlib.h>
 #include "UnitTest.h"
 
@@ -8,7 +10,7 @@ EDELIB_NS_USE
 
 UT_FUNC(StringBasicTest, "Test basic string functions")
 {
-	String dstr;
+	std::string dstr;
 	UT_VERIFY( dstr.length() == 0 );
 
 	dstr.reserve(20);
@@ -42,7 +44,7 @@ UT_FUNC(StringBasicTest, "Test basic string functions")
 	UT_VERIFY( dstr[2] == 'm' );
 	UT_VERIFY( dstr[3] == 'p' );
 
-	String dstr2(dstr);
+	std::string dstr2(dstr);
 	UT_VERIFY( dstr2 == dstr );
 
 	dstr.clear();
@@ -91,7 +93,7 @@ UT_FUNC(StringBasicTest, "Test basic string functions")
 
 UT_FUNC(StringOperators, "Test string operators")
 {
-	String test("sample");
+	std::string test("sample");
 	UT_VERIFY( test != "Sample" );
 	UT_VERIFY( test == "sample" );
 	UT_VERIFY( test <= "sample" );
@@ -106,10 +108,10 @@ UT_FUNC(StringOperators, "Test string operators")
 	UT_VERIFY( "samplebla" > test );
 	UT_VERIFY( "sam" < test );
 
-	String test2 = "dumb";
+	std::string test2 = "dumb";
 	UT_VERIFY( test != test2 );
 
-	String test3 = "dumb";
+	std::string test3 = "dumb";
 	UT_VERIFY( test3 == test2 );
 	UT_VERIFY( test3 == test3 );
 	UT_VERIFY( test2 == test2 );
@@ -128,7 +130,7 @@ UT_FUNC(StringOperators, "Test string operators")
 	test2[2] = 'M';
 	UT_VERIFY( test2 == "DuMb" );
 
-	String test4 = "";
+	std::string test4 = "";
 	test4 += "bla";
 	UT_VERIFY( test4 == "bla" );
 	test4 += "";
@@ -168,32 +170,32 @@ UT_FUNC(StringOperators, "Test string operators")
 	UT_VERIFY( (test + test3 + test2) == "sample with no meaningsstring " );
 
 	test3.clear();
-	test3 = String("a") + "b" + String("c") + String("d") + "e" + String("f");
+	test3 = std::string("a") + "b" + std::string("c") + std::string("d") + "e" + std::string("f");
 	UT_VERIFY( test3 == "abcdef" );
 }
 
 UT_FUNC(StringFind, "Test string find")
 {
-	String s("Sample string");
+	std::string s("Sample string");
 	UT_VERIFY( s.find("ample") == 1 );
-	UT_VERIFY( s.find("XXX") == String::npos );
+	UT_VERIFY( s.find("XXX") == std::string::npos );
 	UT_VERIFY( s.find('e', 0) == 5 );
 }
 
 UT_FUNC(StringSubstr, "Test string substr")
 {
-	String s("Sample string");
+	std::string s("Sample string");
 	UT_VERIFY( s.substr(6) == " string" );
 	UT_VERIFY( s.substr(0, 6) == "Sample" );
 	UT_VERIFY( s.substr(1, 5) == "ample" );
 
-	String tmp(s.substr(7));
+	std::string tmp(s.substr(7));
 	UT_VERIFY( tmp == "string" );
 }
 
 UT_FUNC(StringPrintf, "Test string printf")
 {
-	String s;
+	std::string s;
 	s = edelib::str_format("Sample %s", "demo");
 	UT_VERIFY( s == "Sample demo" );
 	s = edelib::str_format("Sample number %i", 5);
@@ -214,7 +216,7 @@ UT_FUNC(StringPrintf, "Test string printf")
 
 UT_FUNC(StringReplace, "Test string replace1")
 {
-	String s = "some sample demo";
+	std::string s = "some sample demo";
 	std::replace(s.begin(), s.end(), 'e', 'E');
 	UT_VERIFY( s == "somE samplE dEmo");
 
@@ -254,7 +256,7 @@ UT_FUNC(StringReplace, "Test string replace1")
 # include <string>
 UT_FUNC(StringComparison, "Test std::string comparison")
 {
-	String s;
+	std::string s;
 	std::string s1;
 	UT_VERIFY( s.length() == s1.length() );
 	/* capacity() is not compared: it is implementation specific (std::string has a small string buffer) */
@@ -271,17 +273,17 @@ UT_FUNC(StringComparison, "Test std::string comparison")
 	s = "Sample string";
 	// s1 is type of std::string
 	s1 = "Sample string";
-	String stmp = s1.substr(6).c_str();
+	std::string stmp = s1.substr(6).c_str();
 	UT_VERIFY( s.substr(6) == stmp );
 
 	std::string s2;
 
 	s1.clear();
 	s2.clear();
-	String ss;
+	std::string ss;
 	ss.clear();
 	s.clear();
-	UT_VERIFY( String((s1 + s2).c_str()) == (ss + s) );
+	UT_VERIFY( std::string((s1 + s2).c_str()) == (ss + s) );
 
 	s1.clear();
 	s2.clear();
@@ -311,7 +313,7 @@ UT_FUNC(StringComparison, "Test std::string comparison")
 
 UT_FUNC(StringEmptyAppend, "Test string empty append")
 {
-	String s;
+	std::string s;
 	s += "";
 
 	UT_VERIFY( s.length() == 0 );
@@ -331,7 +333,7 @@ UT_FUNC(StringEmptyAppend, "Test string empty append")
 
 UT_FUNC(StringTrim, "Test string trim")
 {
-	String s = "some sample string";
+	std::string s = "some sample string";
 	edelib::str_trim(s);
 
 	UT_VERIFY( s == "some sample string" );

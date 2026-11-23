@@ -26,7 +26,9 @@
 #include <edelib/EdbusDict.h>
 #include <edelib/EdbusList.h>
 #include <edelib/Debug.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 
 EDELIB_NS_BEGIN
 
@@ -81,7 +83,7 @@ static const char* from_edbusdata_type_to_dbus_type_string(EdbusDataType t) {
  * Builds a signature for subtypes, e.g. array, struct or dict elements.
  * This function will be called on container subtypes, not container itself
  */
-static void build_signature(const EdbusData& data, String& sig) {
+static void build_signature(const EdbusData& data, std::string& sig) {
 	if(data.is_dict()) {
 		EdbusDict dd = data.to_dict();
 
@@ -218,7 +220,7 @@ static void to_dbus_iter_from_dict(DBusMessageIter* parent_it, const EdbusData& 
 		return;
 
 	/*
-	 * TODO: check signature size in DBus spec (or use edelib::String here)
+	 * TODO: check signature size in DBus spec (or use std::string here)
 	 *
 	 * Also, this part needs a better code, especially in case when value signature
 	 * is needed. Value can be another dict, struct or array of dicts, struct, variants
@@ -235,7 +237,7 @@ static void to_dbus_iter_from_dict(DBusMessageIter* parent_it, const EdbusData& 
 		value_sig = from_edbusdata_type_to_dbus_type_string(dict.value_type());
 #endif
 	const char* value_sig;
-	String ss;
+	std::string ss;
 
 	if(dict.value_type_is_container()) {
 		/*
@@ -307,7 +309,7 @@ static void to_dbus_iter_from_array(DBusMessageIter* parent_it, const EdbusData&
 	EdbusList::const_iterator it = arr.begin(), it_end = arr.end();
 
 	const char* value_sig;
-	String ss;
+	std::string ss;
 
 	if(arr.value_type_is_container()) {
 		build_signature(*it, ss);
@@ -360,7 +362,7 @@ static void to_dbus_iter_from_variant(DBusMessageIter* parent_it, const EdbusDat
 		return;
 
 	const char* value_sig;
-	String ss;
+	std::string ss;
 
 	if(!EdbusData::basic_type(var.value)) {
 		build_signature(var.value, ss);

@@ -25,7 +25,9 @@
 #include <edelib/Debug.h>
 #include <edelib/Util.h>
 #include <edelib/StrUtil.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 
 #include "xdgmime/xdgmime.h"
 
@@ -67,12 +69,12 @@ bool MimeType::set(const char* filename) {
 	return true;
 }
 
-const String& MimeType::type(void) const {
+const std::string& MimeType::type(void) const {
 	// we already cleared value
 	return mtype;
 }
 
-const String& MimeType::comment(void) {
+const std::string& MimeType::comment(void) {
 	// calling without mime loaded do nothing
 	if(!(status & MIME_LOADED))
 		return mcmt;
@@ -80,14 +82,14 @@ const String& MimeType::comment(void) {
 	if(status & COMMENT_LOADED)
 		return mcmt;
 
-	String ttype = mtype;
+	std::string ttype = mtype;
 	ttype += ".xml";
 
 	const char* p = xdg_mime_find_data(ttype.c_str());
 	if(!p)
 		return mcmt;
 
-	String path = p;
+	std::string path = p;
 	
 	TiXmlDocument doc(path.c_str());
 
@@ -132,7 +134,7 @@ bool MimeType::subclass_of(const char* mime) {
 	return (xdg_mime_mime_type_subclass(mtype.c_str(), mime) == 1);
 }
 
-const String& MimeType::icon_name(void) {
+const std::string& MimeType::icon_name(void) {
 	if(!(status & MIME_LOADED) && mtype.empty())
 		return micon;
 
@@ -151,8 +153,8 @@ const String& MimeType::icon_name(void) {
 	/* clear whatever we had previous */
 	micon.clear();
 
-	String::size_type pos = mtype.find('/', 0);
-	if(pos == String::npos)
+	std::string::size_type pos = mtype.find('/', 0);
+	if(pos == std::string::npos)
 		return micon;
 
 	/*

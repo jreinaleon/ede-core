@@ -21,8 +21,12 @@
 #ifndef __EDELIB_ICONTHEME_H__
 #define __EDELIB_ICONTHEME_H__
 
-#include "String.h"
-#include "List.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
 
 EDELIB_NS_BEGIN
 
@@ -110,7 +114,7 @@ public:
 	/**
 	 * Return full path to the icon name. If icon wasn't found, it will return empty string
 	 */
-	String find_icon(const char* icon, IconSizes size, IconContext context = ICON_CONTEXT_ANY);
+	std::string find_icon(const char* icon, IconSizes size, IconContext context = ICON_CONTEXT_ANY);
 
 	/**
 	 * Returns current given theme name, or NULL if theme wasn't loaded via load()
@@ -140,7 +144,7 @@ public:
 	/**
 	 * Query available icons from loaded theme and inherited themes. Icons will have full path
 	 */
-	void query_icons(list<String>& lst, IconSizes size, IconContext context = ICON_CONTEXT_ANY) const;
+	void query_icons(std::list<std::string>& lst, IconSizes size, IconContext context = ICON_CONTEXT_ANY) const;
 
 	/**
 	 * Returns name for default icon theme

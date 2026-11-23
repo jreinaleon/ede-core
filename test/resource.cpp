@@ -57,8 +57,8 @@ long_str_value = aaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaa aaaaaaaa
 
 	// save previous values
 	char* p;
-	String config_home_saved;
-	String config_dirs_saved;
+	std::string config_home_saved;
+	std::string config_dirs_saved;
 
 	p = getenv(CONFIG_HOME_ENV);
 	if(p)
@@ -171,8 +171,8 @@ user_altered_value = 5\n\
 
 	// save previous values
 	char* p;
-	String config_home_saved;
-	String config_dirs_saved;
+	std::string config_home_saved;
+	std::string config_dirs_saved;
 
 	p = getenv(CONFIG_HOME_ENV);
 	if(p)
@@ -245,8 +245,8 @@ buggy buggy value = 3 \n\
 
 	// save previous values
 	char* p;
-	String config_home_saved;
-	String config_dirs_saved;
+	std::string config_home_saved;
+	std::string config_dirs_saved;
 
 	p = getenv(CONFIG_HOME_ENV);
 	if(p)
@@ -323,8 +323,8 @@ user_altered_value = 5\n\
 
 	// save previous values
 	char* p;
-	String config_home_saved;
-	String config_dirs_saved;
+	std::string config_home_saved;
+	std::string config_dirs_saved;
 
 	p = getenv(CONFIG_HOME_ENV);
 	if(p)
@@ -385,8 +385,8 @@ user_altered_value = 5\n\
 
 	// save previous values
 	char* p;
-	String config_home_saved;
-	String config_dirs_saved;
+	std::string config_home_saved;
+	std::string config_dirs_saved;
 
 	p = getenv(CONFIG_HOME_ENV);
 	if(p)
@@ -430,8 +430,8 @@ UT_FUNC(ResourceTestFindData, "Test resource data find")
 
 	// save previous values
 	char* p;
-	String data_home_saved;
-	String data_dirs_saved;
+	std::string data_home_saved;
+	std::string data_dirs_saved;
 
 	p = getenv(DATA_HOME_ENV);
 	if(p)

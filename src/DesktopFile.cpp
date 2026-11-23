@@ -149,17 +149,17 @@ bool DesktopFile::exec(char* val, int len) {
 		return false;
 
 	char*  pos;
-	String exec_path;
+	std::string exec_path;
 
 	/* remove possible parameters so the path can be deduced correctly */
 	if((pos = strchr(buf, ' ')) || (pos = strchr(buf, '\t'))) {
-		String tmp;
+		std::string tmp;
 
 		tmp.assign(buf, pos - buf);
 		exec_path = file_path(tmp.c_str());
 
 		/* the spec requries executable must not have '=' */
-		if(exec_path.empty() || (exec_path.find('=', 0) != String::npos))
+		if(exec_path.empty() || (exec_path.find('=', 0) != std::string::npos))
 			return false;
 
 		/* append remaining parameters */
@@ -168,7 +168,7 @@ bool DesktopFile::exec(char* val, int len) {
 		exec_path = file_path(buf);
 
 		/* the spec requries executable must not have '=' */
-		if(exec_path.empty() || (exec_path.find('=', 0) != String::npos))
+		if(exec_path.empty() || (exec_path.find('=', 0) != std::string::npos))
 			return false;
 	}
 
@@ -185,7 +185,7 @@ bool DesktopFile::try_exec(bool& program_found) {
 	if(!Config::get(ENTRY_SECT, "TryExec", buf, BUF_SIZE))
 		return false;
 
-	String exec_path = file_path(buf);
+	std::string exec_path = file_path(buf);
 	if(exec_path.empty()) {
 		program_found = false;
 		return true;
@@ -251,7 +251,7 @@ bool DesktopFile::only_show_in(char* val, int len) {
 	return Config::get(ENTRY_SECT, "OnlyShowIn", val, len);
 }
 
-bool DesktopFile::only_show_in(list<String>& lst) {
+bool DesktopFile::only_show_in(std::list<std::string>& lst) {
 	E_RETURN_VAL_IF_FAIL(errcode == DESK_FILE_SUCCESS, false);
 
 	char buff[256];
@@ -267,7 +267,7 @@ bool DesktopFile::not_show_in(char* val, int len) {
 	return Config::get(ENTRY_SECT, "NotShowIn", val, len);
 }
 
-bool DesktopFile::not_show_in(list<String>& lst) {
+bool DesktopFile::not_show_in(std::list<std::string>& lst) {
 	E_RETURN_VAL_IF_FAIL(errcode == DESK_FILE_SUCCESS, false);
 
 	char buff[256];
@@ -360,7 +360,7 @@ void DesktopFile::set_startup_notify(bool val) {
 	SET_KEY("StartupNotify", val);
 }
 
-void DesktopFile::set_only_show_in(const list<String>& lst) {
+void DesktopFile::set_only_show_in(const std::list<std::string>& lst) {
 	/* 
 	 * Desktop entry specs requires only one of OnlyShowIn or NotShowIn
 	 * can exists in one section 
@@ -374,9 +374,9 @@ void DesktopFile::set_only_show_in(const list<String>& lst) {
 	if(errcode != DESK_FILE_SUCCESS && errcode != DESK_FILE_EMPTY)
 		return;
 
-	String all;
+	std::string all;
 	all.reserve(256);
-	list<String>::const_iterator it = lst.begin(), it_end = lst.end();
+	std::list<std::string>::const_iterator it = lst.begin(), it_end = lst.end();
 
 	for(; it != it_end; ++it) {
 		all += (*it);
@@ -386,7 +386,7 @@ void DesktopFile::set_only_show_in(const list<String>& lst) {
 	Config::set(ENTRY_SECT, "OnlyShowIn", all.c_str());
 }
 
-void DesktopFile::set_not_show_in(const list<String>& lst) {
+void DesktopFile::set_not_show_in(const std::list<std::string>& lst) {
 	/* 
 	 * Desktop entry specs requires only one of OnlyShowIn or NotShowIn
 	 * can exists in one section 
@@ -400,9 +400,9 @@ void DesktopFile::set_not_show_in(const list<String>& lst) {
 	if(errcode != DESK_FILE_SUCCESS && errcode != DESK_FILE_EMPTY)
 		return;
 
-	String all;
+	std::string all;
 	all.reserve(256);
-	list<String>::const_iterator it = lst.begin(), it_end = lst.end();
+	std::list<std::string>::const_iterator it = lst.begin(), it_end = lst.end();
 
 	for(; it != it_end; ++it) {
 		all += (*it);

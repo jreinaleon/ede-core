@@ -30,10 +30,10 @@
 
 EDELIB_NS_BEGIN
 
-typedef list<String> StrList;
-typedef list<String>::iterator StrListIter;
+typedef std::list<std::string> StrList;
+typedef std::list<std::string>::iterator StrListIter;
 
-static bool locate_resource_sys(const char* name, String& path, bool is_config) {
+static bool locate_resource_sys(const char* name, std::string& path, bool is_config) {
 	StrList dirs;
 
 	if(is_config)
@@ -57,7 +57,7 @@ static bool locate_resource_sys(const char* name, String& path, bool is_config) 
 	return false; 
 }
 
-static bool locate_resource_user(const char* name, String& path, bool is_config) {
+static bool locate_resource_user(const char* name, std::string& path, bool is_config) {
 	if(is_config)
 		path = user_config_dir();
 	else
@@ -73,8 +73,8 @@ static bool locate_resource_user(const char* name, String& path, bool is_config)
 	return false;
 }
 
-static String locate_resource(const char* name, ResourceType r, bool is_config) {
-	String ret;
+static std::string locate_resource(const char* name, ResourceType r, bool is_config) {
+	std::string ret;
 
 	switch(r) {
 		case RES_USER_ONLY:
@@ -112,7 +112,7 @@ bool Resource::load(const char* domain, const char* prefix) {
 
 	clear();
 
-	String path, file;
+	std::string path, file;
 
 	/* allow prefix to be NULL */
 	if(prefix) {
@@ -154,7 +154,7 @@ bool Resource::save(const char* domain, const char* prefix) {
 	E_ASSERT(domain != NULL);
 	E_RETURN_VAL_IF_FAIL(user_conf != NULL, false);
 
-	String path, file;
+	std::string path, file;
 
 	if(prefix) {
 		file = prefix;
@@ -171,13 +171,13 @@ bool Resource::save(const char* domain, const char* prefix) {
 	path += file;
 
 	/* Create directory if necessary */
-	String::size_type loc = 0, loc2 = 0;
+	std::string::size_type loc = 0, loc2 = 0;
 
 	/* find last slash */
-	while((loc2 = path.find('/', loc + 1)) != String::npos) 
+	while((loc2 = path.find('/', loc + 1)) != std::string::npos) 
 		loc = loc2;
 
-	String tmp = path.substr(0, loc);
+	std::string tmp = path.substr(0, loc);
 	const char* dname = tmp.c_str();
 
 	if(!dir_create_with_parents(dname, 0700))
@@ -339,19 +339,19 @@ void Resource::set(const char* section, const char* key, double val) {
 	STORE_RESOURCE(section, key, val, set);
 }
 		
-String Resource::find_config(const char* domain, ResourceType r, const char* prefix) {
+std::string Resource::find_config(const char* domain, ResourceType r, const char* prefix) {
 	E_ASSERT(domain != NULL);
 
-	String n = domain;
+	std::string n = domain;
 	n += CONFIG_FILE_SUFFIX;
 
 	return find_in_config_dir(n.c_str(), r, prefix);
 }
 
-String Resource::find_in_config_dir(const char* name, ResourceType r, const char* prefix) {
+std::string Resource::find_in_config_dir(const char* name, ResourceType r, const char* prefix) {
 	E_ASSERT(name != NULL);
 
-	String n;
+	std::string n;
 	if(prefix) {
 		n = prefix;
 		n += E_DIR_SEPARATOR;
@@ -363,10 +363,10 @@ String Resource::find_in_config_dir(const char* name, ResourceType r, const char
 	return locate_resource(n.c_str(), r, true);
 }
 
-String Resource::find_data(const char* name, ResourceType r, const char* prefix) {
+std::string Resource::find_data(const char* name, ResourceType r, const char* prefix) {
 	E_ASSERT(name != NULL);
 
-	String n;
+	std::string n;
 	if(prefix) {
 		n = prefix;
 		n += E_DIR_SEPARATOR;

@@ -30,7 +30,7 @@
 EDELIB_NS_BEGIN
 
 struct DirWatchEntry {
-	String name;      // directory full path
+	std::string name;      // directory full path
 	int dir_fd;       // directory descriptor
 };
 
@@ -39,11 +39,11 @@ struct DirWatchImpl {
 	void* callback_data;
 	int   inotify_fd;
 
-	String tmp_storage;
-	list<DirWatchEntry*> entries;
+	std::string tmp_storage;
+	std::list<DirWatchEntry*> entries;
 };
 
-typedef list<DirWatchEntry*>::iterator DirEntryIter;
+typedef std::list<DirWatchEntry*>::iterator DirEntryIter;
 
 static void watch_callback(int fd, void* data) { 
 	char buff[BUFF_LEN];

@@ -31,7 +31,9 @@
 #include <edelib/FileTest.h>
 #include <edelib/Debug.h>
 #include <edelib/StrUtil.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <edelib/Directory.h>
 
 EDELIB_NS_BEGIN
@@ -135,7 +137,7 @@ bool file_rename(const char* from, const char* to) {
 	return (rename(from, to) == 0);
 }
 
-String file_path(const char* fname, bool skip_link) {
+std::string file_path(const char* fname, bool skip_link) {
 	E_ASSERT(fname != NULL);
 
 	if(file_test(fname, FILE_TEST_IS_REGULAR | FILE_TEST_IS_EXECUTABLE))
@@ -145,13 +147,13 @@ String file_path(const char* fname, bool skip_link) {
 	if(!val)
 		return "";
 
-	list<String> vs;
+	std::list<std::string> vs;
 	stringtok(vs, val, ":");
 
 	if(!vs.size())
 		return "";
 
-	list<String>::iterator it, it_end;
+	std::list<std::string>::iterator it, it_end;
 	it = vs.begin();
 	it_end = vs.end();
 

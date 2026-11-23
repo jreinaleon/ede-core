@@ -29,7 +29,7 @@ UT_FUNC(DirectoryFunctions, "Test Directory functions")
 	UT_VERIFY( dir_home() != "" );
 	UT_VERIFY( dir_current() != "" );
 
-	list<String> dlist;
+	std::list<std::string> dlist;
 	UT_VERIFY( dir_list("/this/directory/should/not/exist", dlist) == false );
 	UT_VERIFY( dir_list(".", dlist) == true );
 	UT_VERIFY( dlist.size() != 0 );

@@ -6,10 +6,12 @@
 #include <edelib/IconChooser.h>
 #include <edelib/Window.h>
 #include <edelib/IconLoader.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 #include <edelib/FileTest.h>
 
-EDELIB_NS_USING(String)
+using std::string;
 EDELIB_NS_USING_AS(Window, EWindow)
 EDELIB_NS_USING(file_test)
 EDELIB_NS_USING(icon_chooser)
@@ -30,7 +32,7 @@ void run_cb(Fl_Widget*, void*) {
 	if(!file_test(dd, FILE_TEST_IS_DIR))
 		printf("Directory %s does not exists, continuing...\n", dd);
 
-	String r = icon_chooser(ICON_SIZE_MEDIUM, ICON_CONTEXT_ANY, true);
+	std::string r = icon_chooser(ICON_SIZE_MEDIUM, ICON_CONTEXT_ANY, true);
 
 	if(!r.empty()) {
 		image_box->image(Fl_Shared_Image::get(r.c_str()));

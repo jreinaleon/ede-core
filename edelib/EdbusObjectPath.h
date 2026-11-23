@@ -21,7 +21,9 @@
 #ifndef __EDELIB_EDBUSOBJECTPATH_H__
 #define __EDELIB_EDBUSOBJECTPATH_H__
 
-#include "String.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
 
 EDELIB_NS_BEGIN
 
@@ -57,7 +59,7 @@ EDELIB_NS_BEGIN
  */
 class EDELIB_API EdbusObjectPath {
 private:
-	String val;
+	std::string val;
 	EdbusObjectPath& operator=(const EdbusObjectPath&);
 
 public:

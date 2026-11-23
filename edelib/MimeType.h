@@ -21,7 +21,9 @@
 #ifndef __EDELIB_MIMETYPE_H__
 #define __EDELIB_MIMETYPE_H__
 
-#include "String.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
 
 EDELIB_NS_BEGIN
 
@@ -51,9 +53,9 @@ EDELIB_NS_BEGIN
 class EDELIB_API MimeType {
 private:
 	unsigned char status;
-	String mtype;
-	String mcmt;
-	String micon;
+	std::string mtype;
+	std::string mcmt;
+	std::string micon;
 
 	E_DISABLE_CLASS_COPY(MimeType)
 public:
@@ -73,13 +75,13 @@ public:
 	/** 
 	 * Return context/file-type form for file, given with set(). If set() failed, it will return empty string.
 	 */
-	const String& type(void) const;
+	const std::string& type(void) const;
 
 	/**
 	 * Lookup for description described at the beggining of this document.
 	 * If file with description does not exists, it will return empty string.
 	 */
-	const String& comment(void);
+	const std::string& comment(void);
 
 	/**
 	 * Returns true if current mime type is subclass of given parameter name.
@@ -109,7 +111,7 @@ public:
 	 *
 	 * If set() failed, it will return empty string.
 	 */
-	const String& icon_name(void);
+	const std::string& icon_name(void);
 }; 
 
 EDELIB_NS_END

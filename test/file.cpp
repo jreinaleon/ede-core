@@ -33,7 +33,7 @@ UT_FUNC(FileFunctions, "Test File functions")
 	UT_VERIFY( file_path("mv", true) == "/usr/gnu/bin/mv" );
 	UT_VERIFY( file_path("ls", true) == "/usr/gnu/bin/ls" );
 #else
-	String p = file_path("mkdir", true);
+	std::string p = file_path("mkdir", true);
 	UT_VERIFY( p == "/bin/mkdir"  || p == "/usr/bin/mkdir" );
 
 	p = file_path("mv", true);

@@ -163,7 +163,7 @@ bool dir_empty(const char* name) {
 	return (saved_errno == 0 ? true : false);
 }
 
-String dir_home(void) {
+std::string dir_home(void) {
 	char* p = getenv("HOME");
 	if(E_LIKELY(p)) return p;
 
@@ -194,18 +194,18 @@ String dir_home(void) {
 
 	E_ASSERT(pw != NULL);
 
-	String ret = pw->pw_dir;
+	std::string ret = pw->pw_dir;
 	delete [] buf;
 
 	return ret;
 }
 
-String dir_current(void) {
+std::string dir_current(void) {
 	char buf[PATH_MAX];
 	return getcwd(buf, PATH_MAX) ? buf : "";
 }
 
-bool dir_list(const char *dir, list<String> &lst, bool full_path, bool show_hidden, bool show_dots) {
+bool dir_list(const char *dir, std::list<std::string> &lst, bool full_path, bool show_hidden, bool show_dots) {
 	E_ASSERT(dir != NULL);
 
 	DIR *dirp = opendir(dir);
@@ -214,7 +214,7 @@ bool dir_list(const char *dir, list<String> &lst, bool full_path, bool show_hidd
 	/* make sure the list is empty */
 	lst.clear();
 
-	String dirstr, tmp;
+	std::string dirstr, tmp;
 	if(full_path) {
 		/* resolve full name if given folder in form: './file' */
 		dirstr = (dir[0] == '.' && dir[1] == '\0') ? dir_current() : dir;

@@ -1,5 +1,5 @@
 /*
- * $Id: String.h 2839 2009-09-28 11:36:20Z karijes $
+ * $Id: std::string.h 2839 2009-09-28 11:36:20Z karijes $
  *
  * Widget with animation support
  * Copyright (c) 2005-2012 edelib authors
@@ -24,7 +24,9 @@
 #include "edelib-global.h"
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Image.H>
-#include "List.h"
+#include "edelib-global.h"
+#include "Debug.h"
+#include <list>
 
 EDELIB_NS_BEGIN 
 
@@ -42,8 +44,8 @@ class EDELIB_API AnimateBox : public Fl_Box {
 private:
 	float                     draw_rate;
 	int                       flags;
-	list<Fl_Image*>           images;
-	list<Fl_Image*>::iterator curr_image;
+	std::list<Fl_Image*>           images;
+	std::list<Fl_Image*>::iterator curr_image;
 
 public:
 	/** Constructor. */

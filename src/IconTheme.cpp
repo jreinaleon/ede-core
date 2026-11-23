@@ -40,24 +40,24 @@ static const char* icon_extensions[] = {
 };
 
 struct IconDirInfo {
-	String      path;
+	std::string      path;
 	int         size;
 	IconContext context;
 };
 
-typedef list<String>                StrList;
-typedef list<String>::iterator      StrListIter;
+typedef std::list<std::string>                StrList;
+typedef std::list<std::string>::iterator      StrListIter;
 
-typedef list<IconDirInfo>           DirList;
-typedef list<IconDirInfo>::iterator DirListIter;
+typedef std::list<IconDirInfo>           DirList;
+typedef std::list<IconDirInfo>::iterator DirListIter;
 
 struct IconThemePrivate {
 	bool    fallback_visited;
 	bool    info_loaded;
-	String  curr_theme;
-	String  curr_theme_stylized;
-	String  curr_theme_descr;
-	String  curr_theme_example;
+	std::string  curr_theme;
+	std::string  curr_theme_stylized;
+	std::string  curr_theme_descr;
+	std::string  curr_theme_example;
 	StrList theme_dirs;
 	DirList dirlist;
 };
@@ -79,7 +79,7 @@ static void list_append(StrList& from, StrList& to) {
  * Note: init_base_dirs() should return paths ending with slashes
  */
 static void init_base_dirs(StrList& dirs) {
-	String path = dir_home();
+	std::string path = dir_home();
 	path += "/.icons/";
 	dirs.push_back(path);
 
@@ -110,7 +110,7 @@ static int check_size(int sz) {
 	return sz;
 }
 
-static IconContext figure_context(const String& ctx) {
+static IconContext figure_context(const std::string& ctx) {
 	/* mandatory ones */
 	if(ctx == "Actions")
 		return ICON_CONTEXT_ACTION;
@@ -142,7 +142,7 @@ static IconContext figure_context(const String& ctx) {
  */
 void IconTheme::load_theme(const char* name) {
 	bool   found = false;
-	String index_path;
+	std::string index_path;
 	Config c;
 
 	/*
@@ -205,7 +205,7 @@ void IconTheme::load_theme(const char* name) {
 
 	int         size;
 	IconContext context;
-	String      theme_subdir_path;
+	std::string      theme_subdir_path;
 
 	for(char *dl = strtok_r(dirs, ",", &saved); dl; dl = strtok_r(NULL, ",", &saved)) {
 		/* remove spaces */
@@ -302,11 +302,11 @@ void IconTheme::clear(void) {
 	priv = NULL;
 }
 
-String IconTheme::find_icon(const char* icon, IconSizes sz, IconContext ctx) {
+std::string IconTheme::find_icon(const char* icon, IconSizes sz, IconContext ctx) {
 	E_ASSERT(priv != NULL && "Did you call load() before this function?");
 	E_RETURN_VAL_IF_FAIL(priv->dirlist.size() > 0, "");
 
-	String ret; ret.reserve(64);
+	std::string ret; ret.reserve(64);
 	bool has_extension = false;
 
 	/* handle the case when icon has extension */
@@ -429,7 +429,7 @@ const char* IconTheme::example_icon(void) const {
 	return priv->curr_theme_example.c_str();
 }
 
-void IconTheme::query_icons(list<String>& lst, IconSizes sz, IconContext ctx) const {
+void IconTheme::query_icons(std::list<std::string>& lst, IconSizes sz, IconContext ctx) const {
 	E_RETURN_IF_FAIL(priv != NULL);
 
 	if(priv->dirlist.size() == 0)

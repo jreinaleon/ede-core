@@ -321,7 +321,7 @@ bool EdbusData::operator==(const EdbusData& other) const {
 		case EDBUS_TYPE_DOUBLE:
 			return impl->value.v_double == other.impl->value.v_double;
 		case EDBUS_TYPE_STRING:
-			/* TODO: use edelib::String here */
+			/* TODO: use std::string here */
 			if(impl->value.v_pointer && other.impl->value.v_pointer) {
 				const char* v1 = (const char*)impl->value.v_pointer;
 				const char* v2 = (const char*)other.impl->value.v_pointer;

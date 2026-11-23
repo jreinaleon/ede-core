@@ -1,5 +1,5 @@
 /*
- * $Id: String.h 2839 2009-09-28 11:36:20Z karijes $
+ * $Id: std::string.h 2839 2009-09-28 11:36:20Z karijes $
  *
  * Copyright (c) 2005-2012 edelib authors
  *
@@ -21,7 +21,9 @@
 #define __EDELIB_DBUS_EXPLORER_SCRIPT_DBUS_H__
 
 #include <edelib/EdbusConnection.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 
 /* scheme bindings for DBus */
 struct scheme;

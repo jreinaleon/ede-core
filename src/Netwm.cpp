@@ -25,7 +25,9 @@
 #include <FL/x.H>
 
 #include <edelib/Debug.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <edelib/Missing.h>
 #include <edelib/Netwm.h>
 
@@ -38,11 +40,11 @@ struct NetwmCallbackData {
 	void		  *data;
 };
 
-typedef list<NetwmCallbackData> CbList;
-typedef list<NetwmCallbackData>::iterator CbListIt;
+typedef std::list<NetwmCallbackData> CbList;
+typedef std::list<NetwmCallbackData>::iterator CbListIt;
 
-typedef list<NetwmStateValue> NetwmStateList;
-typedef list<NetwmStateValue>::iterator NetwmStateListIt;
+typedef std::list<NetwmStateValue> NetwmStateList;
+typedef std::list<NetwmStateValue>::iterator NetwmStateListIt;
 
 static CbList callback_list;
 static int    input_selected = 0;
@@ -830,7 +832,7 @@ void netwm_window_set_state(Window win, NetwmStateValue val, NetwmStateAction ac
 	XSync(fl_display, True);
 }
 
-bool netwm_window_get_all_states(Window win, list<NetwmStateValue> &ret) {
+bool netwm_window_get_all_states(Window win, std::list<NetwmStateValue> &ret) {
 	init_atoms_once();	
 
 	Atom real;

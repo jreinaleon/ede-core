@@ -1,6 +1,6 @@
 /*
  * Simple html link extractor used to show
- * File/Regex/list/String usage
+ * File/Regex/list/std::string usage
  */
 
 #include <edelib/Regex.h>
@@ -41,9 +41,9 @@ int main(int argc, char** argv) {
 		return 1;
 	}
 
-	String errstr;
-	list<String> errors, links;
-	list<String>::iterator eit;
+	std::string errstr;
+	std::list<std::string> errors, links;
+	std::list<std::string>::iterator eit;
 	int pos;
 	char buf[BUFSZ];
 

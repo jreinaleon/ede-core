@@ -1,5 +1,5 @@
 /*
- * $Id: String.cpp 2953 2009-11-20 15:42:16Z karijes $
+ * $Id: std::string.cpp 2953 2009-11-20 15:42:16Z karijes $
  *
  * X11 color database reader
  * Copyright (c) 2005-2011 edelib authors
@@ -24,8 +24,12 @@
 #include <stdlib.h>
 #include <edelib/ColorDb.h>
 #include <edelib/Debug.h>
-#include <edelib/String.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 
 EDELIB_NS_BEGIN
 
@@ -41,11 +45,11 @@ static const char *x11_rgb[] = {
 
 struct ColorInfo {
 	unsigned char r, g, b;
-	String name;
+	std::string name;
 };
 
-typedef list<ColorInfo> ColorInfoList;
-typedef list<ColorInfo>::iterator ColorInfoListIt;
+typedef std::list<ColorInfo> ColorInfoList;
+typedef std::list<ColorInfo>::iterator ColorInfoListIt;
 
 struct ColorDb_P {
 	ColorInfoList list;

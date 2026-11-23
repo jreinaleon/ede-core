@@ -1,6 +1,10 @@
 #include <edelib/StrUtil.h>
-#include <edelib/String.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <stdio.h>
 #include <string.h>
 #include <list>
@@ -19,11 +23,11 @@ void test_vector(const char* txt) {
 	boost::timer tim;
 	tim.restart();
 
-	std::vector<String> vs;
+	std::vector<std::string> vs;
 	stringtok(vs, txt, WHAT);
 	int sz = vs.size();
 
-	std::vector<String>::iterator it = vs.begin();
+	std::vector<std::string>::iterator it = vs.begin();
 	while(it != vs.end()) {
 		(*it) += 'a';
 		++it;
@@ -36,11 +40,11 @@ void test_std_list(const char* txt) {
 	boost::timer tim;
 	tim.restart();
 
-	std::list<String> vs;
+	std::list<std::string> vs;
 	stringtok(vs, txt, WHAT);
 	int sz = vs.size();
 
-	std::list<String>::iterator it = vs.begin();
+	std::list<std::string>::iterator it = vs.begin();
 	while(it != vs.end()) {
 		(*it) += 'a';
 		++it;
@@ -53,11 +57,11 @@ void test_edelib_list(const char* txt) {
 	boost::timer tim;
 	tim.restart();
 
-	list<String> vs;
+	std::list<std::string> vs;
 	stringtok(vs, txt, WHAT);
 	int sz = vs.size();
 
-	list<String>::iterator it = vs.begin();
+	std::list<std::string>::iterator it = vs.begin();
 	while(it != vs.end()) {
 		(*it) += 'a';
 		++it;
@@ -72,11 +76,11 @@ void test_linked_list(const char* txt) {
 	boost::timer tim;
 	tim.restart();
 
-	LinkedList<String> vs;
+	LinkedList<std::string> vs;
 	stringtok(vs, txt, WHAT); 
 	int sz = vs.size();
 
-	LinkedList<String>::Node* n = vs.begin();
+	LinkedList<std::string>::Node* n = vs.begin();
 	while(n) {
 		n->value += 'a';
 		n = n->next;

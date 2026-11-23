@@ -21,7 +21,9 @@
 #ifndef __EDELIB_RESOURCE_H__
 #define __EDELIB_RESOURCE_H__
 
-#include "String.h"
+#include "edelib-global.h"
+#include <string.h>
+#include <string>
 
 EDELIB_NS_BEGIN
 
@@ -416,7 +418,7 @@ public:
 	 * It is meant for locting config files. Config filename must not have an extension, 
 	 * example:
 	 * \code
-	 *   String path = Resource::find_config("myconfig", RES_USER_FIRST);
+	 *   std::string path = Resource::find_config("myconfig", RES_USER_FIRST);
 	 * \endcode
 	 *
 	 * Returned value is tested for accessibility via access() function, so you
@@ -427,7 +429,7 @@ public:
 	 * \param rt is ResourceType variable
 	 * \param prefix same as from load()
 	 */
-	static String find_config(const char* name, ResourceType rt = RES_USER_FIRST, const char* prefix = "ede");
+	static std::string find_config(const char* name, ResourceType rt = RES_USER_FIRST, const char* prefix = "ede");
 
 	/**
 	 * Locate data in XDG_CONFIG_HOME and XDG_CONFIG_DIRS paths. The difference between this function and
@@ -439,7 +441,7 @@ public:
 	 * \param rt is ResourceType variable
 	 * \param prefix same as from load()
 	 */
-	static String find_in_config_dir(const char* name, ResourceType rt = RES_USER_FIRST, const char* prefix = "ede");
+	static std::string find_in_config_dir(const char* name, ResourceType rt = RES_USER_FIRST, const char* prefix = "ede");
 	
 	/**
 	 * Locate data in XDG_DATA_HOME and XDG_DATA_DIRS paths. Data can be anything,
@@ -450,7 +452,7 @@ public:
 	 * \param rt is ResourceType variable
 	 * \param prefix same as from load()
 	 */
-	static String find_data(const char* name, ResourceType rt = RES_USER_FIRST, const char* prefix = "ede");
+	static std::string find_data(const char* name, ResourceType rt = RES_USER_FIRST, const char* prefix = "ede");
 };
 
 EDELIB_NS_END

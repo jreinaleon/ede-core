@@ -43,8 +43,10 @@ distribution.
 	#include <sstream>
 	#define TIXML_STRING		std::string
 #else
-	#include "String.h"
-	#define TIXML_STRING		EDELIB_NS_PREPEND(String)
+	#include "edelib-global.h"
+#include <string.h>
+#include <string>
+	#define TIXML_STRING		std::string
 #endif
 
 // Deprecated library function hell. Compilers want to use the

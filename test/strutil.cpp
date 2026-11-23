@@ -1,5 +1,7 @@
 #include <edelib/StrUtil.h>
-#include <edelib/List.h>
+#include <edelib/edelib-global.h>
+#include <edelib/Debug.h>
+#include <list>
 #include <string.h>
 #include <stdio.h>
 #include "UnitTest.h"
@@ -69,8 +71,8 @@ UT_FUNC(strtest, "Test strutil")
 
 UT_FUNC(stringtok, "Test stringtok")
 {
-	list<String> ls;
-	list<String>::iterator ls_it;
+	std::list<std::string> ls;
+	std::list<std::string>::iterator ls_it;
 	stringtok(ls, "//this///is//sample//string", "/");
 	UT_VERIFY( ls.size() == 4 ); 
 	ls.clear();

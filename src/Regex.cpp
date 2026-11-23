@@ -32,7 +32,7 @@ EDELIB_NS_BEGIN
 
 struct RegexData {
 	pcre*  ppattern;
-	String error;
+	std::string error;
 	int    ovector[VECTOR_COUNT];
 };
 
@@ -135,10 +135,10 @@ int Regex::match(const char* str, int match_mode, int start, int len, MatchVec* 
 	return ret;
 }
 
-int Regex::split(const char* str, list<String>& ls, int match_mode) {
+int Regex::split(const char* str, std::list<std::string>& ls, int match_mode) {
 	MatchVec matches;
 	MatchVec::iterator it;
-	String   s;
+	std::string   s;
 	int      ret;
 	int      len = strlen(str);
 	/*

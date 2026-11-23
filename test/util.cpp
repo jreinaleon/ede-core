@@ -1,6 +1,8 @@
 #include <edelib/Util.h>
 #include <edelib/Missing.h>
-#include <edelib/String.h>
+#include <edelib/edelib-global.h>
+#include <string.h>
+#include <string>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>  // getenv
@@ -34,7 +36,7 @@ UT_FUNC(XDGPathTest, "Test XDG paths")
 {
 	// save previous values
 	char* p;
-	String config_home, data_home, cache_home, data_dirs, config_dirs;
+	std::string config_home, data_home, cache_home, data_dirs, config_dirs;
 
 	STORE_ENV("XDG_CONFIG_HOME", config_home, p);
 	STORE_ENV("XDG_DATA_HOME", data_home, p);
@@ -64,11 +66,11 @@ UT_FUNC(XDGPathTest, "Test XDG paths")
 	UT_VERIFY( STR_EQUAL(user_cache_dir(), "/home/foo/withslash") );
 	edelib_unsetenv("XDG_CACHE_HOME");
 
-	list<String> lst;
+	std::list<std::string> lst;
 	edelib_setenv("XDG_DATA_DIRS", "/home/foo:/home/baz:/home/taz", 1);
 	int ret = system_data_dirs(lst);
 
-	list<String>::iterator it = lst.begin();
+	std::list<std::string>::iterator it = lst.begin();
 
 	UT_VERIFY( ret == 3 );
 	UT_VERIFY( (*it) == "/home/foo" );
@@ -150,7 +152,7 @@ UT_FUNC(XDGPathTest, "Test XDG paths")
 
 UT_FUNC(PathBuildTest, "Test build_filename")
 {
-	String s = build_filename("foo", "baz", "taz");
+	std::string s = build_filename("foo", "baz", "taz");
 	UT_VERIFY( s == "foo/baz/taz" );
 
 	s = build_filename("/foo", "baz", "taz/");
