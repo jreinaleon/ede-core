@@ -36,7 +36,7 @@
 #include <list>
 #include <edelib/Directory.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 bool file_exists(const char* name) {
 	E_ASSERT(name != NULL);
@@ -357,4 +357,4 @@ int File::printf(const char* fmt, ...) {
 	return ret;
 }
 
-EDELIB_NS_END
+}

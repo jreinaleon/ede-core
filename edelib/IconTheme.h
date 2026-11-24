@@ -28,7 +28,7 @@
 #include "Debug.h"
 #include <list>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \enum IconSizes
@@ -152,5 +152,5 @@ public:
 	static const char* default_theme_name(void) { return "edeneu"; }
 };
 
-EDELIB_NS_END
+}
 #endif

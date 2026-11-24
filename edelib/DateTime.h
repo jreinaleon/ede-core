@@ -23,7 +23,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class TimeZone
@@ -470,5 +470,5 @@ inline bool operator>=(const Time& t1, const Time& t2) { return (t1 > t2 || t1 =
 inline bool operator<=(const Time& t1, const Time& t2) { return (t1 == t2 || t1 < t2); }
 #endif
 
-EDELIB_NS_END
+}
 #endif

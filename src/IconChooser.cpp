@@ -43,7 +43,7 @@
 #undef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 typedef std::list<std::string> StringList;
 typedef std::list<std::string>::iterator StringListIt;
@@ -381,4 +381,4 @@ std::string icon_chooser(IconSizes sz, IconContext ctx, bool always_full_path, b
 	return ret;
 }
 
-EDELIB_NS_END
+}

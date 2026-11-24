@@ -26,7 +26,7 @@
 class Fl_Shared_Image;
 class Fl_Widget;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct IconLoaderItem;
 
@@ -211,5 +211,5 @@ public:
 	static const char** get_builtin_xpm_icon(IconSizes sz);
 };
 
-EDELIB_NS_END
+}
 #endif

@@ -27,7 +27,7 @@
 #include <edelib/XSettingsClient.h>
 #include <edelib/Debug.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static int ignore_xerrors(Display* display, XErrorEvent* xev) {
 	return True;
@@ -263,4 +263,4 @@ void XSettingsClient::manager_notify(void) {
 	xsettings_manager_notify(client_data);
 }
 
-EDELIB_NS_END
+}

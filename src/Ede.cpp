@@ -27,7 +27,7 @@
 /* various flags used internally */
 #define EDE_BOOTSTRAP_SYSLOG (1 << 1)
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static void syslog_logger(int t, const char *domain, const char *msg) {
 	int pr;
@@ -74,4 +74,4 @@ ApplicationBootstrap::~ApplicationBootstrap() {
 		closelog();
 }
 
-EDELIB_NS_END
+}

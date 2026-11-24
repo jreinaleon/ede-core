@@ -32,7 +32,7 @@
 #define EDITOR_PARENS_OPEN  "([{"
 #define EDITOR_PARENS_CLOSE ")]}"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static Fl_Text_Display::Style_Table_Entry styletable[] = {     // Style table
 	{ FL_BLACK,      FL_COURIER,        FL_NORMAL_SIZE }, // A - Plain
@@ -750,4 +750,4 @@ void SchemeEditor::object_color(int id, const char *c) {
 	object_color(id, color_html_to_fltk(c));
 }
 
-EDELIB_NS_END
+}

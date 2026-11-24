@@ -25,7 +25,7 @@
 
 class Fl_Window;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \defgroup foreigncallback Foreign callbacks
@@ -90,6 +90,6 @@ void foreign_callback_remove(void (*cb)(Fl_Window*, void*));
  */
 void foreign_callback_call(const char *id);
 
-EDELIB_NS_END
+}
 #endif
 

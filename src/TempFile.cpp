@@ -30,7 +30,7 @@
 #include <edelib/StrUtil.h>
 #include <edelib/Debug.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 TempFile::TempFile() : fd(-1), errno_err(0), stream(0), auto_del(false), no_close(false)
 { }
@@ -126,4 +126,4 @@ FILE* TempFile::fstream(void) {
 	return stream;
 }
 
-EDELIB_NS_END
+}

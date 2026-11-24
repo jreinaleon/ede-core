@@ -24,7 +24,7 @@
 #include "EdbusMessage.h"
 #include "EdbusError.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \defgroup dbus D-Bus classes and functions
@@ -336,5 +336,5 @@ public:
 	EdbusError* error(void);
 };
 
-EDELIB_NS_END
+}
 #endif

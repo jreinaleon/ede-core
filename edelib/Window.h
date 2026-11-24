@@ -24,7 +24,7 @@
 #include "XSettingsClient.h"
 #include <FL/Fl_Double_Window.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup widgets
@@ -208,5 +208,5 @@ public:
 	}
 };
 
-EDELIB_NS_END
+}
 #endif

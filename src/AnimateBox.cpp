@@ -27,7 +27,7 @@
 #define FLAG_ANIMATING           (1 << 1)
 #define FLAG_ANIMATING_SHOW_HIDE (1 << 2)
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 typedef std::list<Fl_Image*> ImageList;
 typedef std::list<Fl_Image*>::iterator ImageListIt;
@@ -119,4 +119,4 @@ int AnimateBox::handle(int e) {
 	return ret;
 }
 
-EDELIB_NS_END
+}

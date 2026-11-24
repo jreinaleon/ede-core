@@ -33,7 +33,7 @@
 
 #define MAX_STRNDUP_BYTES 1024
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct NetwmCallbackData {
 	NetwmCallback cb;
@@ -921,4 +921,4 @@ void wm_window_set_state(Window win, WmStateValue state) {
 	/* nothing for WM_WINDOW_STATE_NORMAL */
 }
 
-EDELIB_NS_END
+}

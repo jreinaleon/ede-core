@@ -28,7 +28,7 @@
 #include <FL/Fl.H>
 #include <FL/Fl_Window.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 typedef void (*ForeignCallback)(Fl_Window*, void*);
 
@@ -160,4 +160,4 @@ void foreign_callback_call(const char *id) {
 	XSync(fl_display, False);
 }
 
-EDELIB_NS_END
+}

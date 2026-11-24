@@ -34,7 +34,7 @@
 
 extern int FL_NORMAL_SIZE;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /* 
  * If set to 1, when item in theme has function call (or anything that is pair type)
@@ -421,4 +421,4 @@ scheme* Theme::get_interpreter(void) {
 	return priv->sc;
 }	
 
-EDELIB_NS_END
+}

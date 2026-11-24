@@ -28,7 +28,7 @@
 #include <string.h>
 #include <string>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \related Regex
@@ -176,5 +176,5 @@ public:
 	const char* strerror(void) const;
 };
 
-EDELIB_NS_END
+}
 #endif

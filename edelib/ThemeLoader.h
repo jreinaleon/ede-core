@@ -24,7 +24,7 @@
 #include "Theme.h"
 #include "XSettingsClient.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct ThemeLoader_P;
 
@@ -92,6 +92,6 @@ public:
 #endif
 };
 
-EDELIB_NS_END
+}
 #endif
 

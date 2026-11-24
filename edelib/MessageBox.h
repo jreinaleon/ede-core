@@ -37,7 +37,7 @@
 #define MSGBOX_ICON_WARNING  "dialog-warning"
 #define MSGBOX_ICON_QUESTION "dialog-question"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup widgets
@@ -396,5 +396,5 @@ extern const char* (*fl_input)(const char* fmt, const char* deflt, ...);
 extern const char* (*fl_password)(const char* fmt, const char* deflt, ...);
 #endif
 
-EDELIB_NS_END
+}
 #endif

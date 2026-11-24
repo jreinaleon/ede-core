@@ -27,7 +27,7 @@
 
 #include <string>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * Removes leading space. Operates directly on buffer.
@@ -130,5 +130,5 @@ EDELIB_API std::string& str_trimright(std::string& str);
  */
 EDELIB_API std::string& str_trim(std::string& str);
 
-EDELIB_NS_END
+}
 #endif

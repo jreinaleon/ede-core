@@ -24,7 +24,7 @@
 #include "edelib-global.h"
 #include <FL/Enumerations.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct FontCache_P;
 
@@ -141,6 +141,6 @@ public:
  */
 EDELIB_API bool font_cache_find(const char *face, Fl_Font &f, int &s, Fl_Font df = FL_HELVETICA, int ds = 12);
 
-EDELIB_NS_END
+}
 #endif
 

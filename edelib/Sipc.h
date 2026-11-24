@@ -23,7 +23,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 #ifndef SKIP_DOCS
 struct SipcServerPrivate;
@@ -161,5 +161,5 @@ public:
 	void send(const char* msg);
 };
 
-EDELIB_NS_END
+}
 #endif

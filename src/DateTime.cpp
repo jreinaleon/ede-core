@@ -48,7 +48,7 @@ extern char* tzname[2];
 extern int daylight;
 #endif
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static const char month_days[2][12] = {
 	{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31},
@@ -505,5 +505,5 @@ Time Time::operator--(int) {
 	return tmp;
 }
 
-EDELIB_NS_END
+}
 

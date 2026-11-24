@@ -23,7 +23,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 enum {
 	RUN_NOT_FOUND      = 65535, ///< executable not found
@@ -62,5 +62,5 @@ EDELIB_API int run_async(const char *fmt, ...);
  */
 EDELIB_API int run_async_with_pid(int *child_pid, const char *fmt, ...);
 
-EDELIB_NS_END
+}
 #endif

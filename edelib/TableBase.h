@@ -46,7 +46,7 @@
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Scrollbar.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class TableBase
@@ -713,5 +713,5 @@ public:
 	}
 };
 
-EDELIB_NS_END
+}
 #endif

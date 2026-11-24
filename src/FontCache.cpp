@@ -51,7 +51,7 @@
 		db = NULL;          \
 	}                       \
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 typedef std::list<std::string*>           StrList;
 typedef std::list<std::string*>::iterator StrListIt;
@@ -471,4 +471,4 @@ bool font_cache_find(const char *face, Fl_Font &f, int &s, Fl_Font df, int ds) {
 	return false;
 }
 
-EDELIB_NS_END
+}

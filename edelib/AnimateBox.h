@@ -28,7 +28,7 @@
 #include "Debug.h"
 #include <list>
 
-EDELIB_NS_BEGIN 
+namespace edelib { 
 
 /**
  * \class AnimateBox
@@ -86,5 +86,5 @@ public:
 	int handle(int e);
 };
 
-EDELIB_NS_END
+}
 #endif

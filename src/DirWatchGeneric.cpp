@@ -18,7 +18,7 @@
  * along with this library. If not, see <http://www.gnu.org/licenses/>.
  */
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct DirWatchImpl { };
 
@@ -43,4 +43,4 @@ bool DirWatch::remove_entry(const char* dir) {
 void DirWatch::add_callback(DirWatchCallback* cb, void* data) {
 }
 
-EDELIB_NS_END
+}

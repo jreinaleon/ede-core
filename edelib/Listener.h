@@ -23,7 +23,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 enum {
 	LISTENER_READ   = 1, ///< callback is called when there is data to be read 
@@ -94,5 +94,5 @@ EDELIB_API inline int listener_wait(void) {
 	return (int)listener_wait(1e20); 
 }
 
-EDELIB_NS_END
+}
 #endif

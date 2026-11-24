@@ -23,7 +23,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup widgets
@@ -51,5 +51,5 @@ EDELIB_NS_BEGIN
  */
 EDELIB_API int font_chooser(const char* name, const char* family, int& retsize, const char* default_name = 0, int default_size = 0);
 
-EDELIB_NS_END
+}
 #endif

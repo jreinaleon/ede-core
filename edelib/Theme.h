@@ -26,7 +26,7 @@
 /* make it visible outside namespace */
 struct scheme;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 struct Theme_P;
 
 #ifndef SKIP_DOCS
@@ -127,5 +127,5 @@ public:
 	scheme* get_interpreter(void);
 };
 
-EDELIB_NS_END
+}
 #endif

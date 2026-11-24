@@ -28,7 +28,7 @@
 
 #define VECTOR_COUNT 48 /* max sub expressions in PCRE, 16 * 3 */
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct RegexData {
 	pcre*  ppattern;
@@ -189,4 +189,4 @@ const char* Regex::strerror(void) const {
 	return data->error.c_str();
 }
 
-EDELIB_NS_END
+}

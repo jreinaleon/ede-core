@@ -24,7 +24,7 @@
 #include <FL/Fl_Menu_Window.H>
 #include <FL/fl_draw.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 #define MAX_WIDTH 400
 
@@ -180,4 +180,4 @@ void MenuTooltip::enter_area(Fl_Widget *wid, int x, int y, int w, int h, const c
 	}
 }
 
-EDELIB_NS_END
+}

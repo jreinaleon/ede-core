@@ -24,7 +24,7 @@
 #include "EdbusData.h"
 #include "EdbusContainer.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup dbus
@@ -221,5 +221,5 @@ inline EdbusList& operator<<(EdbusList& lst, const EdbusData& val) {
 	return lst;
 }
 
-EDELIB_NS_END
+}
 #endif

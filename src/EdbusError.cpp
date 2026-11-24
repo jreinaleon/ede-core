@@ -25,7 +25,7 @@
 #include <edelib/EdbusError.h>
 #include <edelib/Debug.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 #define COPY_DBUS_ERROR(e) strdup(e)
 #define STR_CMP(s1, s2) (strcmp(s1, s2) == 0)
@@ -228,4 +228,4 @@ const char* EdbusError::message() const {
 	return impl->msg;
 }
 
-EDELIB_NS_END
+}

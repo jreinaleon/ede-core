@@ -31,7 +31,7 @@
 #include <edelib/Debug.h>
 #include <list>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /* some default locations */
 static const char *x11_rgb[] = {
@@ -124,4 +124,4 @@ bool ColorDb::find(const char *name, unsigned char &r, unsigned char &g, unsigne
 	return false;
 }
 
-EDELIB_NS_END
+}

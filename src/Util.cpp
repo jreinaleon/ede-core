@@ -26,7 +26,7 @@
 #include <edelib/StrUtil.h>
 #include <edelib/Directory.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 typedef std::list<std::string> StringList;
 typedef std::list<std::string>::iterator StringListIter;
@@ -166,4 +166,4 @@ std::string build_filename(const char* p1, const char* p2, const char* p3) {
 	return ret;
 }
 
-EDELIB_NS_END
+}

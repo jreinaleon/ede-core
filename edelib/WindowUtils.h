@@ -25,7 +25,7 @@
 
 class Fl_Window;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup widgets
@@ -51,5 +51,5 @@ void window_xid_create(Fl_Window* win, void (*before_map_func)(Fl_Window*) = NUL
  */
 void window_center_on_screen(Fl_Window* win);
 
-EDELIB_NS_END
+}
 #endif

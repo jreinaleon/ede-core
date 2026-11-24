@@ -26,7 +26,7 @@
 #include <FL/Fl_Group.H>
 #include <FL/Fl_Scrollbar.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \defgroup widgets FLTK widgets and functions
@@ -78,5 +78,5 @@ public:
 #endif
 };
 
-EDELIB_NS_END
+}
 #endif

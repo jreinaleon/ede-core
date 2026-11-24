@@ -27,7 +27,7 @@
 #define CHILD_OFFSET  10
 #define BORDER_OFFSET 10
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static void vscroll_cb(Fl_Widget*, void* w) {
 	ExpandableGroup* eg = (ExpandableGroup*)w;
@@ -251,4 +251,4 @@ void ExpandableGroup::add(Fl_Widget* o) {
 		reposition_childs();
 }
 
-EDELIB_NS_END
+}

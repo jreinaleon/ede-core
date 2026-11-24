@@ -24,7 +24,7 @@
 #include "EdbusData.h"
 #include "EdbusContainer.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup dbus
@@ -197,5 +197,5 @@ struct EDELIB_API EdbusDict : public EdbusContainer<EdbusDictEntry> {
 	unsigned int size(void) const;
 };	
 
-EDELIB_NS_END
+}
 #endif

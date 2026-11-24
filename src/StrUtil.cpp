@@ -29,7 +29,7 @@
 #include <ctype.h>
 #include <string>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 char* str_trimleft(char* str) {
 	E_ASSERT(str != NULL);
@@ -179,4 +179,4 @@ std::string& str_trim(std::string& str) {
 	return str_trimleft(str);
 }
 
-EDELIB_NS_END
+}

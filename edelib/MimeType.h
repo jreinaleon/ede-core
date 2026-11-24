@@ -25,7 +25,7 @@
 #include <string.h>
 #include <string>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class MimeType
@@ -114,5 +114,5 @@ public:
 	const std::string& icon_name(void);
 }; 
 
-EDELIB_NS_END
+}
 #endif

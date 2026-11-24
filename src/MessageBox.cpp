@@ -43,7 +43,7 @@
 #define WIN_W 310 
 #define WIN_H 110
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 #define BUF_LEN 256
 static char internal_buf[BUF_LEN];
@@ -476,5 +476,5 @@ int         (*fl_ask)(const char* fmt, ...)                         = ask;
 const char* (*fl_input)(const char* fmt, const char* deflt, ...)    = input;
 const char* (*fl_password)(const char* fmt, const char* deflt, ...) = password;
 
-EDELIB_NS_END
+}
 

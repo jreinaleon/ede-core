@@ -40,7 +40,7 @@
 
 #define EAT_SPACES(ptr) while(*ptr && isspace(*ptr)) ptr++
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct ConfigEntry {
 	char* key;
@@ -792,4 +792,4 @@ void Config::set(const char* section, const char* key, double value) {
 	sc->add_entry(key, tmp);
 }
 
-EDELIB_NS_END
+}

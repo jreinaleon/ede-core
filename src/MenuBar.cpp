@@ -25,7 +25,7 @@
 
 #include <edelib/MenuBar.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 void MenuBar::draw() {
   draw_box();
@@ -71,4 +71,4 @@ int MenuBar::handle(int event) {
   return 0;
 }
 
-EDELIB_NS_END
+}

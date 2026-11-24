@@ -28,7 +28,7 @@
 #define BUF_SIZE    256
 #define ENTRY_SECT  "Desktop Entry"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 DesktopFile::DesktopFile() : errcode(DESK_FILE_EMPTY), dtype(DESK_FILE_TYPE_UNKNOWN) {
 }
@@ -412,4 +412,4 @@ void DesktopFile::set_not_show_in(const std::list<std::string>& lst) {
 	Config::set(ENTRY_SECT, "NotShowIn", all.c_str());
 }
 
-EDELIB_NS_END
+}

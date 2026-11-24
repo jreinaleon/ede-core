@@ -43,7 +43,7 @@
 
 #define N_(s) (s)
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * Forces current locale to be set to "C".
@@ -93,5 +93,5 @@ EDELIB_API void nls_locale_from_c(char* old);
  */
 EDELIB_API void nls_support_init(const char* appname, const char* dir);
 
-EDELIB_NS_END
+}
 #endif

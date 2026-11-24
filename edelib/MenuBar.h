@@ -25,7 +25,7 @@
 
 #include "MenuBase.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class MenuBar
@@ -50,5 +50,5 @@ public:
 	int handle(int);
 };
 
-EDELIB_NS_END
+}
 #endif

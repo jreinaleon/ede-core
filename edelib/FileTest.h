@@ -23,7 +23,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \enum FileTestFlags
@@ -59,5 +59,5 @@ typedef enum {
  */
 EDELIB_API bool file_test(const char* path, unsigned int flags);
 
-EDELIB_NS_END
+}
 #endif

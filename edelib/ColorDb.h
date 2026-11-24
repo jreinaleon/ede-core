@@ -23,7 +23,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct ColorDb_P;
 
@@ -62,6 +62,6 @@ public:
 	bool find(const char *name, unsigned char &r, unsigned char &g, unsigned char &b);
 };
 
-EDELIB_NS_END
+}
 #endif
 

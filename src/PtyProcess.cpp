@@ -53,7 +53,7 @@
 #include <edelib/PtyProcess.h>
 #include <edelib/Pty.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static int strpos(const char *str, char c) {
 	unsigned int len = strlen(str);
@@ -574,4 +574,4 @@ int PtyProcess::setup_tty(int fde)
 	return 0;
 }
 
-EDELIB_NS_END
+}

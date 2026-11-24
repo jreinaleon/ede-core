@@ -23,7 +23,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \enum DirWatchFlags
@@ -244,5 +244,5 @@ public:
 	static DirWatchNotifier notifier(void);
 };
 
-EDELIB_NS_END
+}
 #endif

@@ -27,7 +27,7 @@
 #include <edelib/FileTest.h>
 #include <edelib/Missing.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /* Mandatory alternative theme if icon is not found in specified one */
 #define FALLBACK_THEME "hicolor"
@@ -446,4 +446,4 @@ void IconTheme::query_icons(std::list<std::string>& lst, IconSizes sz, IconConte
 	}
 }
 
-EDELIB_NS_END
+}

@@ -26,7 +26,7 @@
 #include <string.h>
 #include <string>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class TempFile
@@ -114,5 +114,5 @@ public:
 	int status(void) const { return errno_err; }
 };
 
-EDELIB_NS_END
+}
 #endif

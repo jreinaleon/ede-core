@@ -31,7 +31,7 @@ typedef char byte_t;
 typedef long long int int64_t;
 #endif
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup dbus
@@ -492,5 +492,5 @@ struct EdbusVariant {
 	EdbusData value;
 };
 
-EDELIB_NS_END
+}
 #endif

@@ -33,7 +33,7 @@
 # undef check
 #endif
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 class MenuBase;
 
@@ -154,5 +154,5 @@ struct EDELIB_API MenuItem {
 #endif
 };
 
-EDELIB_NS_END
+}
 #endif

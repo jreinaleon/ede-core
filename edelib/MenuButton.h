@@ -25,7 +25,7 @@
 
 #include "MenuBase.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class MenuButton
@@ -60,5 +60,5 @@ public:
 	const MenuItem* popup();
 };
 
-EDELIB_NS_END
+}
 #endif

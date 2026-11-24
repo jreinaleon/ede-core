@@ -25,7 +25,7 @@
 
 struct DBusError;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup dbus
@@ -123,5 +123,5 @@ public:
 	bool valid(void) const { return type() != EDBUS_ERROR_INVALID; }
 };
 
-EDELIB_NS_END
+}
 #endif

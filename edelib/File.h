@@ -26,7 +26,7 @@
 #include <string.h>
 #include <string>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \enum FileErrors
@@ -295,5 +295,5 @@ EDELIB_API bool file_rename(const char* from, const char* to);
  */
 EDELIB_API std::string file_path(const char* fname, bool skip_link = false);
 
-EDELIB_NS_END
+}
 #endif

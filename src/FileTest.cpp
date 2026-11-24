@@ -27,7 +27,7 @@
 #include <edelib/FileTest.h>
 #include <edelib/Debug.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 bool file_test(const char* path, unsigned int flags) {
 	E_ASSERT(path != NULL);
@@ -89,4 +89,4 @@ bool file_test(const char* path, unsigned int flags) {
 	return ret;
 }
 
-EDELIB_NS_END
+}

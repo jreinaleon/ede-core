@@ -27,7 +27,7 @@
 #include <FL/Fl.H>
 #include <edelib/MenuBase.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static MenuBase* the_widget;
 
@@ -42,4 +42,4 @@ void MenuBase::global() {
   the_widget = this;
 }
 
-EDELIB_NS_END
+}

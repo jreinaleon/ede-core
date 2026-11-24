@@ -44,7 +44,7 @@
  */
 #define E_DIR_SEPARATOR_STR "/"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /** 
  * Check if directory exists 
@@ -139,6 +139,6 @@ EDELIB_API std::string dir_current(void);
 EDELIB_API bool dir_list(const char* dir, std::list<std::string>& lst, bool full_path = false, bool show_hidden = false,
 		bool show_dots = false);
 
-EDELIB_NS_END
+}
 #endif
 

@@ -25,7 +25,7 @@
 #include <edelib/Color.h>
 #include <edelib/Debug.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /* file fltk_cmap.h is produced by cmap.cxx/colormap.cxx in fltk distribution */
 static unsigned int fltk_colomap[256] = {
@@ -117,4 +117,4 @@ void color_html_to_rgb(const char* buf, unsigned char& r, unsigned char& g, unsi
 	color_fltk_to_rgb(c, r, g, b);
 }
 
-EDELIB_NS_END
+}

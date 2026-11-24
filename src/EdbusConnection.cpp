@@ -39,7 +39,7 @@
 # define dbus_watch_get_fd dbus_watch_get_unix_fd
 #endif
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 typedef std::list<DBusWatch*> WatchList;
 typedef std::list<DBusWatch*>::iterator WatchListIter;
@@ -672,4 +672,4 @@ EdbusError* EdbusConnection::error(void) {
 	return dc->err;
 }
 
-EDELIB_NS_END
+}

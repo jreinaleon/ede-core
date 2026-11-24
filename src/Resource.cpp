@@ -28,7 +28,7 @@
 
 #define CONFIG_FILE_SUFFIX ".conf"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 typedef std::list<std::string> StrList;
 typedef std::list<std::string>::iterator StrListIter;
@@ -378,4 +378,4 @@ std::string Resource::find_data(const char* name, ResourceType r, const char* pr
 	return locate_resource(n.c_str(), r, false);
 }
 
-EDELIB_NS_END
+}

@@ -23,7 +23,7 @@
 #include <edelib/XSettingsManager.h>
 #include <edelib/Debug.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct TimeStampInfo {
 	Window window;
@@ -204,4 +204,4 @@ void XSettingsManager::notify(void) {
 	xsettings_manager_notify(manager_data);
 }
 
-EDELIB_NS_END
+}

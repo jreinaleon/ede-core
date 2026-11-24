@@ -35,7 +35,7 @@
 #include <edelib/MenuBase.h>
 #include <edelib/Missing.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 // Set 'pathname' of specified menuitem
 //    If finditem==NULL, mvalue() is used (the most recently picked menuitem)
@@ -226,4 +226,4 @@ void MenuBase::clear() {
   }
 }
 
-EDELIB_NS_END
+}

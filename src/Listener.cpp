@@ -25,7 +25,7 @@
 
 #include <edelib/Listener.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct FD {
 	int fd;
@@ -145,4 +145,4 @@ double listener_wait(double t) {
 	return n;
 }
 
-EDELIB_NS_END
+}

@@ -27,7 +27,7 @@
 
 #define XSETTINGS_PAD(n, p) ((n + p - 1) & (~(p - 1)))
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \enum XSettingsType
@@ -219,5 +219,5 @@ void xsettings_manager_set_setting(XSettingsData* data, XSettingsSetting* settin
 void xsettings_manager_delete_setting(XSettingsData* data, const char* name);
 #endif
 
-EDELIB_NS_END
+}
 #endif

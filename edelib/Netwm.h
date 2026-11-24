@@ -29,7 +29,7 @@
 #include "Debug.h"
 #include <list>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \defgroup wm Functions for easier talk with window managers
@@ -313,5 +313,5 @@ WmStateValue wm_window_get_state(Window win);
  */
 void wm_window_set_state(Window win, WmStateValue state);
 
-EDELIB_NS_END
+}
 #endif

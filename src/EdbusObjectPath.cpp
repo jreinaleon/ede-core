@@ -23,7 +23,7 @@
 #include <edelib/EdbusObjectPath.h>
 #include <edelib/Debug.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 EdbusObjectPath::EdbusObjectPath() {
 	val = "/";
@@ -110,4 +110,4 @@ bool EdbusObjectPath::valid_path(const char* str) {
 	return ret;
 }
 
-EDELIB_NS_END
+}

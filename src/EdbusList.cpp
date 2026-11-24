@@ -22,7 +22,7 @@
 #include <edelib/EdbusList.h>
 #include <edelib/Debug.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 EdbusList::EdbusList(bool a) : array_mode(a) { }
 
@@ -121,4 +121,4 @@ unsigned int EdbusList::size(void) const {
 	return impl->lst.size();
 }
 
-EDELIB_NS_END
+}

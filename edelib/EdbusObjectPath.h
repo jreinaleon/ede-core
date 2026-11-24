@@ -25,7 +25,7 @@
 #include <string.h>
 #include <string>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup dbus
@@ -155,5 +155,5 @@ inline EdbusObjectPath& operator<<(EdbusObjectPath& p, const char* el) {
 	return p;
 }
 
-EDELIB_NS_END
+}
 #endif

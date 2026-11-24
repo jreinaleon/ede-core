@@ -24,7 +24,7 @@
 #include "edelib-global.h"
 #include "Nls.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class ApplicationBootstrap
@@ -46,7 +46,7 @@ public:
 	~ApplicationBootstrap();
 };
 
-EDELIB_NS_END
+}
 
 /**
  * \def EDE_APPLICATION_WITH_NLS_PATH

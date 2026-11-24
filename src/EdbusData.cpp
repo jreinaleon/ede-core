@@ -26,7 +26,7 @@
 #include <edelib/EdbusDict.h>
 #include <edelib/EdbusList.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct EdbusDataPrivate {
 	uint32_t      refs;
@@ -358,4 +358,4 @@ bool EdbusData::operator==(const EdbusData& other) const {
 	return false;
 }
 
-EDELIB_NS_END
+}

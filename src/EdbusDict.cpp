@@ -21,7 +21,7 @@
 #include <edelib/Debug.h>
 #include <edelib/EdbusDict.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 void EdbusDict::append(const EdbusData& key, const EdbusData& value) {
 	if(!EdbusData::basic_type(key))
@@ -153,4 +153,4 @@ unsigned int EdbusDict::size(void) const {
 	return impl->lst.size();
 }
 
-EDELIB_NS_END
+}

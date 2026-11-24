@@ -25,7 +25,7 @@
 
 #include <edelib/MenuButton.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static MenuButton *pressed_menu_button_ = 0;
 
@@ -113,4 +113,4 @@ MenuButton::MenuButton(int X,int Y,int W,int H,const char *l) : MenuBase(X,Y,W,H
   down_box(FL_NO_BOX);
 }
 
-EDELIB_NS_END
+}

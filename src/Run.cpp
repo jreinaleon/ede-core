@@ -48,7 +48,7 @@
 
 #define CMD_BUFSZ 128
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /*
  * A bunch of these functions are shamelessly stolen from glib (gspawn.c) and/or are
@@ -472,4 +472,4 @@ int run_async(const char *fmt, ...) {
 	return ret;
 }
 
-EDELIB_NS_END
+}

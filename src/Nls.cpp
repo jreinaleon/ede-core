@@ -26,7 +26,7 @@
 # include <stdlib.h>
 #endif
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 char* nls_locale_to_c(void) {
 	char* old = NULL;
@@ -56,4 +56,4 @@ void nls_support_init(const char* appname, const char* dir) {
 #endif
 }
 
-EDELIB_NS_END
+}

@@ -37,7 +37,7 @@
  * but was removed due bad performances (that is why gamin was invented).
  * This note is for me in case I need to dig out dnotify support again :-P
  */
-EDELIB_NS_BEGIN
+namespace edelib {
 
 DirWatch* DirWatch::pinstance = NULL;
 
@@ -77,7 +77,7 @@ DirWatchNotifier DirWatch::notifier(void) {
 	return DirWatch::instance()->get_notifier();
 }
 
-EDELIB_NS_END
+}
 
 #ifdef HAVE_INOTIFY
 	#include "DirWatchInotify.cpp"

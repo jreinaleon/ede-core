@@ -41,7 +41,7 @@
 
 #define DOT_OR_DOTDOT(base) (base[0] == '.' && (base[1] == '\0' || (base[1] == '.' && base[2] == '\0')))
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 bool dir_exists(const char* name) {
 	E_ASSERT(name != NULL);
@@ -244,4 +244,4 @@ bool dir_list(const char *dir, std::list<std::string> &lst, bool full_path, bool
 	return true;
 }
 
-EDELIB_NS_END
+}

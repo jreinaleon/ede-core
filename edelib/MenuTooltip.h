@@ -24,7 +24,7 @@
 #include "edelib-global.h"
 #include <FL/Fl_Widget.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class MenuTooltip
@@ -49,5 +49,5 @@ public:
 	static Fl_Widget *current(void) { return widget_; }
 };
 
-EDELIB_NS_END
+}
 #endif

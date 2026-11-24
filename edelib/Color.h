@@ -23,7 +23,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * Convert separated rgb color components to FLTK color space.
@@ -94,5 +94,5 @@ EDELIB_API void color_rgb_to_html(unsigned char r, unsigned char g, unsigned cha
  */
 EDELIB_API void color_html_to_rgb(const char* buf, unsigned char& r, unsigned char& g, unsigned char& b);
 
-EDELIB_NS_END
+}
 #endif

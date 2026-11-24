@@ -30,7 +30,7 @@
 #include <string.h>
 #include <string>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct EdbusMessageImpl {
 	DBusMessage* msg;
@@ -787,4 +787,4 @@ const char* EdbusMessage::signature(void) const {
 	return dbus_message_get_signature(dm->msg);
 }
 
-EDELIB_NS_END
+}

@@ -28,7 +28,7 @@
 
 struct DBusMessage;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 class  EdbusConnection;
 struct EdbusMessageImpl;
@@ -335,5 +335,5 @@ inline EdbusMessage& operator<<(EdbusMessage& m, const EdbusData& val) {
 	return m;
 }
 
-EDELIB_NS_END
+}
 #endif

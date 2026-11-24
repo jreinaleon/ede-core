@@ -26,7 +26,7 @@
 #include "Debug.h"
 #include <list>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \enum ConfigErrors
@@ -429,5 +429,5 @@ public:
 EDELIB_API int config_getline(char** buff, int* len, FILE* f);
 #endif
 
-EDELIB_NS_END
+}
 #endif

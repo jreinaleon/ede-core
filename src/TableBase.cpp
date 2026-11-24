@@ -31,7 +31,7 @@
 
 #define SCROLLBAR_SIZE	16
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 // Scroll display so 'row' is at top
 void TableBase::row_position(int row)
@@ -1330,4 +1330,4 @@ void TableBase::draw()
 	fl_pop_clip();
 }
 
-EDELIB_NS_END
+}

@@ -25,7 +25,7 @@
 #include <string.h>
 #include <string>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \enum ResourceType
@@ -455,5 +455,5 @@ public:
 	static std::string find_data(const char* name, ResourceType rt = RES_USER_FIRST, const char* prefix = "ede");
 };
 
-EDELIB_NS_END
+}
 #endif

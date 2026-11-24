@@ -29,7 +29,7 @@
 #include "Debug.h"
 #include <list>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \enum DesktopFileErrors
@@ -320,5 +320,5 @@ public:
 	void set_not_show_in(const std::list<std::string>& lst);
 };
 
-EDELIB_NS_END
+}
 #endif

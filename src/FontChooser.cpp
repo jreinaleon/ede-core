@@ -40,7 +40,7 @@
 #define DEFAULT_SIZE     12
 #define DEFAULT_SIZE_STR "12"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static Fl_Window *win;
 static Fl_Hold_Browser *font_browser;
@@ -302,4 +302,4 @@ int font_chooser(const char* name, const char* family, int& retsize, const char*
 	return picked_font;
 }
 
-EDELIB_NS_END
+}

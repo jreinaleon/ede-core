@@ -50,7 +50,7 @@
 /* in FLTK */
 extern char fl_draw_shortcut;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 int MenuItem::size() const {
   const MenuItem* m = this;
@@ -1035,4 +1035,4 @@ const MenuItem* MenuItem::test_shortcut() const {
   return ret;
 }
 
-EDELIB_NS_END
+}

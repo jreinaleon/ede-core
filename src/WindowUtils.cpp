@@ -36,7 +36,7 @@
 extern char fl_show_iconic;
 extern int  fl_disable_transient_for;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static const int childEventMask = ExposureMask;
 
@@ -231,4 +231,4 @@ void window_center_on_screen(Fl_Window *win) {
 	win->position(W/2 - win->w()/2, H/2 - win->h()/2);
 }
 
-EDELIB_NS_END
+}

@@ -23,7 +23,7 @@
 
 #include "Debug.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \defgroup functional Functional handling for edelib::List and similar constructs
@@ -121,5 +121,5 @@ void for_each(const F& func, const T& container, void* p) {
 		func(*it, p);
 }
 
-EDELIB_NS_END
+}
 #endif

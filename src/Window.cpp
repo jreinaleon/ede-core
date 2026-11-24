@@ -44,7 +44,7 @@
 
 extern int FL_NORMAL_SIZE;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 static char*            seen_theme = NULL;
 static XSettingsClient* xcli = NULL;
@@ -273,4 +273,4 @@ void Window::show(void) {
 	}
 }
 
-EDELIB_NS_END
+}

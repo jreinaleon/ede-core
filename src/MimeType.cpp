@@ -35,7 +35,7 @@
 #define COMMENT_LOADED 2
 #define ICON_LOADED    4
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 MimeType::MimeType() : status(0)
 {
@@ -176,4 +176,4 @@ const std::string& MimeType::icon_name(void) {
 	return micon;
 }
 
-EDELIB_NS_END
+}

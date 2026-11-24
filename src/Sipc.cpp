@@ -43,7 +43,7 @@
 /* max message length without ending '\n' */
 #define MSG_LEN_MAX 1024
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 typedef std::list<SipcClientPrivate*> ConnectionList;
 typedef std::list<SipcClientPrivate*>::iterator ConnectionListIter;
@@ -285,4 +285,4 @@ static bool write_fully(int fd, const char* buf, size_t len) {
 		write_fully(priv->fd, "\n", 1);
 }
 
-EDELIB_NS_END
+}

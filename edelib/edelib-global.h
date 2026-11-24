@@ -39,18 +39,10 @@
 # define EDELIB_NS edelib
 #endif
 
-#ifdef EDELIB_NS
-# define EDELIB_NS_BEGIN namespace EDELIB_NS {
-# define EDELIB_NS_END   }
-#else
-# define EDELIB_NS_BEGIN
-# define EDELIB_NS_END
-#endif
 
 #ifdef __cplusplus
 /* Declare the namespace so EDELIB_NS_USE works even in files that include no other edelib header. */
-EDELIB_NS_BEGIN
-EDELIB_NS_END
+namespace edelib { }
 #endif
 
 /**

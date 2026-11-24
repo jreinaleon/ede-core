@@ -27,7 +27,7 @@
 #define EVENT_SIZE (sizeof (struct inotify_event))
 #define BUFF_LEN (1024 * (EVENT_SIZE + 16))
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct DirWatchEntry {
 	std::string name;      // directory full path
@@ -204,4 +204,4 @@ void DirWatch::add_callback(DirWatchCallback* cb, void* data) {
 	impl->callback_data = data;
 }
 
-EDELIB_NS_END
+}

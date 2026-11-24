@@ -25,7 +25,7 @@
 #include <fam.h>
 #include <FL/Fl.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 struct DirWatchEntry { 
 	std::string name;         // directory full path
@@ -221,4 +221,4 @@ void DirWatch::add_callback(DirWatchCallback* cb, void* data) {
 	impl->callback_data = data;
 }
 
-EDELIB_NS_END
+}

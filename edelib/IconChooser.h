@@ -26,7 +26,7 @@
 #include <string>
 #include "IconTheme.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup widgets
@@ -63,5 +63,5 @@ EDELIB_API std::string icon_chooser(const char *dir);
  */
 EDELIB_API std::string icon_chooser(IconSizes sz, IconContext ctx = ICON_CONTEXT_ANY, bool always_full_path = false, bool *outside_theme_ret = NULL);
 
-EDELIB_NS_END
+}
 #endif

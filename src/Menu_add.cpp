@@ -36,7 +36,7 @@
 
 #include <edelib/MenuBase.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 // If the array is this, we will double-reallocate as necessary:
 static MenuItem* local_array = 0;
@@ -261,4 +261,4 @@ void MenuBase::remove(int i) {
   memmove(item, next_item, (menu_+n-next_item)*sizeof(MenuItem));
 }
 
-EDELIB_NS_END
+}

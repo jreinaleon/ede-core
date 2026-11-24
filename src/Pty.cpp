@@ -79,7 +79,7 @@ extern "C" char *_getpty(int *, int, mode_t, int);
 
 #define MAXNAME 30
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 #if !(defined(HAVE_GETPT) && defined(HAVE_PTSNAME))
 static void *qalloc(void *ptr, size_t size) {
@@ -253,4 +253,4 @@ const char *PTY::ptsname() {
 	return ttyname;
 }
 
-EDELIB_NS_END
+}

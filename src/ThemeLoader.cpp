@@ -42,7 +42,7 @@
 
 extern int FL_NORMAL_SIZE;
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 #define STORAGE_STR_SET(item, str) \
 do {                               \
@@ -262,4 +262,4 @@ XSettingsClient *ThemeLoader::xsettings(void) {
 
 E_CLASS_GLOBAL_EXPLICIT_IMPLEMENT(ThemeLoader)
 
-EDELIB_NS_END
+}

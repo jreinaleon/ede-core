@@ -25,7 +25,7 @@
 #include "Debug.h"
 #include <list>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 #ifndef SKIP_DOCS
 template <typename T>
@@ -162,5 +162,5 @@ protected:
 	}
 };
 
-EDELIB_NS_END
+}
 #endif

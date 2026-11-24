@@ -24,7 +24,7 @@
 
 #include "XSettingsCommon.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class XSettingsManager
@@ -113,5 +113,5 @@ public:
 	void notify(void);
 };
 
-EDELIB_NS_END
+}
 #endif

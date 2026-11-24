@@ -28,7 +28,7 @@
 
 #define BYTES_LEFT(buffer) ((buffer)->data + (buffer)->len - (buffer)->pos)
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 bool xsettings_list_add(XSettingsList** list, XSettingsSetting* setting) {
 	XSettingsList* node;
@@ -515,4 +515,4 @@ void xsettings_manager_delete_setting(XSettingsData* data, const char* name) {
 	xsettings_list_remove(&data->settings, name);
 }
 
-EDELIB_NS_END
+}

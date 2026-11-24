@@ -28,7 +28,7 @@
 #include <FL/Fl_Widget.H>
 #include "MenuItem.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class MenuBase
@@ -101,5 +101,5 @@ public:
 #endif
 };
 
-EDELIB_NS_END
+}
 #endif

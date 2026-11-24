@@ -27,7 +27,7 @@
 #include "edelib-global.h"
 #include <sys/types.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 class PTY;
 
@@ -191,5 +191,5 @@ public:
 	static int check_pid_exited(pid_t pid);
 };
 
-EDELIB_NS_END
+}
 #endif

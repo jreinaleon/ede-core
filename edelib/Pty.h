@@ -26,7 +26,7 @@
 
 #include "edelib-global.h"
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class PTY
@@ -76,5 +76,5 @@ public:
 	const char *ptsname();
 };
 
-EDELIB_NS_END
+}
 #endif

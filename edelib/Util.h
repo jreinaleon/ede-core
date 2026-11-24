@@ -28,7 +28,7 @@
 #include "Debug.h"
 #include <list>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /** 
  * Get default directory where should be stored user specific
@@ -116,5 +116,5 @@ EDELIB_API int system_data_dirs(std::list<std::string>& lst);
  */
 EDELIB_API std::string build_filename(const char* p1, const char* p2 = NULL, const char* p3 = NULL);
 
-EDELIB_NS_END
+}
 #endif

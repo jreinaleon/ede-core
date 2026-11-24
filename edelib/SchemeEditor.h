@@ -26,7 +26,7 @@
 #include <FL/Fl_Text_Editor.H>
 #include <FL/Fl_Text_Buffer.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \class SchemeEditor
@@ -90,5 +90,5 @@ public:
 	void match_parenthesis(bool m) { pmatch = m; }
 };
 
-EDELIB_NS_END
+}
 #endif

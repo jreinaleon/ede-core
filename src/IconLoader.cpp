@@ -34,7 +34,7 @@
 #include <edelib/Debug.h>
 #include <edelib/IconLoader.h>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 #define NOT_SET(var, key) (!((var) & (key)))
 
@@ -361,4 +361,4 @@ const char** IconLoader::get_builtin_xpm_icon(IconSizes sz) {
 	return 0;
 }
 
-EDELIB_NS_END
+}

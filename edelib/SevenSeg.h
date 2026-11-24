@@ -24,7 +24,7 @@
 #include "edelib-global.h"
 #include <FL/Fl_Widget.H>
 
-EDELIB_NS_BEGIN
+namespace edelib {
 
 /**
  * \ingroup widgets
@@ -92,5 +92,5 @@ public:
 	int  bar_width(void) { return segwidth; }
 };
 
-EDELIB_NS_END
+}
 #endif
