@@ -80,9 +80,7 @@ int main() {
 		tlog = new Fl_Text_Buffer();
 		td->buffer(tlog);
 
-		if(DirWatch::notifier() == DW_FAM)
-			tlog->append("Loaded with FAM\n");
-		else if(DirWatch::notifier() == DW_INOTIFY)
+		if(DirWatch::notifier() == DW_INOTIFY)
 			tlog->append("Loaded with inotify\n");
 		else
 			tlog->append("Loaded with none notifier\n");

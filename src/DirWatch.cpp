@@ -81,8 +81,6 @@ DirWatchNotifier DirWatch::notifier(void) {
 
 #ifdef HAVE_INOTIFY
 	#include "DirWatchInotify.cpp"
-#elif HAVE_FAM
-	#include "DirWatchFam.cpp"
 #else
 	#include "DirWatchGeneric.cpp"
 #endif

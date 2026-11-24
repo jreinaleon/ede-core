@@ -44,8 +44,7 @@ enum DirWatchFlags {
  */
 enum DirWatchNotifier {
 	DW_NONE = 0,                ///< None notifier; watching disabled
-	DW_INOTIFY,                 ///< inotify (linux kernel >= 2.6.13)
-	DW_FAM                      ///< FAM/gamin
+	DW_INOTIFY                  ///< inotify (linux kernel >= 2.6.13)
 };
 
 /**
