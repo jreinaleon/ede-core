@@ -202,6 +202,7 @@ INTERFACE double rvalue(pointer p)    { return (!num_is_integer(p)?(p)->_object.
 INTERFACE  long charvalue(pointer p)  { return ivalue_unchecked(p); }
 
 INTERFACE INLINE int is_port(pointer p)     { return (type(p)==T_PORT); }
+/* Not INLINE on purpose: the address of is_inport() and is_outport() is stored in function tables, so they need an external definition (a C99 inline-only definition does not provide one). */
 INTERFACE int is_inport(pointer p)  { return is_port(p) && p->_object._port->kind & port_input; }
 INTERFACE int is_outport(pointer p) { return is_port(p) && p->_object._port->kind & port_output; }
 
@@ -228,6 +229,7 @@ INTERFACE INLINE char *syntaxname(pointer p) { return strvalue(car(p)); }
 static const char *procname(pointer x);
 
 INTERFACE INLINE int is_closure(pointer p)  { return (type(p)==T_CLOSURE); }
+/* Not INLINE for the same reason as is_inport(): its address is stored in the vptr table. */
 INTERFACE int is_macro(pointer p)    { return (type(p)==T_MACRO); }
 INTERFACE INLINE pointer closure_code(pointer p)   { return car(p); }
 INTERFACE INLINE pointer closure_env(pointer p)    { return cdr(p); }
