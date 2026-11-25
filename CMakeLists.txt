@@ -26,6 +26,7 @@ include(CheckIncludeFile)
 include(CheckSymbolExists)
 include(CheckCSourceCompiles)
 find_package(PkgConfig REQUIRED)
+pkg_check_modules(PCRE2 REQUIRED IMPORTED_TARGET libpcre2-8)
 find_package(X11 REQUIRED)
 
 foreach(h inttypes.h memory.h pty.h stdint.h stdlib.h strings.h string.h sys/stat.h sys/types.h unistd.h libutil.h util.h libintl.h)
@@ -111,7 +112,7 @@ set(EDELIB_SOURCES
   src/Missing.c src/Debug.c src/Scheme.cpp src/Color.cpp src/ColorDb.cpp src/Config.cpp
   src/DateTime.cpp src/DesktopFile.cpp src/Directory.cpp src/File.cpp src/FileTest.cpp
   src/IconTheme.cpp src/Listener.cpp src/MimeType.cpp src/Nls.cpp src/Pty.cpp
-  src/PtyProcess.cpp src/pcre/pcre.c src/Regex.cpp src/Resource.cpp src/Run.cpp
+  src/PtyProcess.cpp src/Regex.cpp src/Resource.cpp src/Run.cpp
   src/Sipc.cpp src/StrUtil.cpp src/TempFile.cpp src/TiXml.cpp
   src/TiXmlParser.cpp src/ts/scheme.c src/ts/utf8.c src/Util.cpp
   src/xdgmime/xdgmime.c src/xdgmime/xdgmimealias.c src/xdgmime/xdgmimecache.c
@@ -158,6 +159,7 @@ function(edelib_common_settings tgt)
 endfunction()
 
 add_library(edelib ${EDELIB_SOURCES})
+target_link_libraries(edelib PUBLIC PkgConfig::PCRE2)
 edelib_common_settings(edelib)
 
 if(FLTK_CONFIG)

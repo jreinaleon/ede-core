@@ -78,7 +78,7 @@ struct RegexMatch {
  * \brief Regex class
  *
  * Regex is pattern matching (aka. regular expression) class used to search certain substrings inside 
- * line or text. This class use Perl compatible expressions thanks to PCRE backend.
+ * line or text. This class use Perl compatible expressions thanks to the PCRE2 backend.
  *
  * Before doing some matching, you must compile pattern first buy using compile() member.
  *
@@ -142,7 +142,7 @@ public:
 	/**
 	 * Search compiled pattern in str and return number of grouped matches. If pattern wasn't
 	 * found or some error occured during search, returned value (depending on error) will be less than 0
-	 * (see PCRE documentation about returned values).
+	 * (see PCRE2 documentation about returned values).
 	 *
 	 * \return the number of grouped matches or value less than 0 in case of error
 	 * \param str is target string where compiled pattern is searched
