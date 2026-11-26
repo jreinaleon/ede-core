@@ -305,7 +305,9 @@ menutitle::menutitle(int X, int Y, int W, int H, const MenuItem* L) :
   set_modal();
   clear_border();
   menu = L;
+#if FL_API_VERSION < 10400
   if (L->labelcolor_ || Fl::scheme() || L->labeltype_ > FL_NO_LABEL) clear_overlay();
+#endif
 }
 
 menuwindow::menuwindow(const MenuItem* m, int X, int Y, int Wp, int Hp,
@@ -394,7 +396,9 @@ menuwindow::menuwindow(const MenuItem* m, int X, int Y, int Wp, int Hp,
       w1 = int(fl_width(fl_shortcut_label(m->shortcut_))) + 8;
       if (w1 > hotKeysw) hotKeysw = w1;
     }
+#if FL_API_VERSION < 10400
     if (m->labelcolor_ || Fl::scheme() || m->labeltype_ > FL_NO_LABEL) clear_overlay();
+#endif
   }
 
   if (selected >= 0 && !Wp) X -= W/2;

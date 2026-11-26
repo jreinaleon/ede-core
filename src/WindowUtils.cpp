@@ -33,10 +33,16 @@
  * These are defined in FLTK as hidden variables for some internal hacks, but are used here.
  * XXX: possible changes in future FLTK versions
  */
+#if FL_API_VERSION < 10400
 extern char fl_show_iconic;
+#endif
 extern int  fl_disable_transient_for;
 
 namespace edelib {
+
+#if FL_API_VERSION >= 10400
+static char fl_show_iconic = 0;
+#endif
 
 static const int childEventMask = ExposureMask;
 
@@ -141,7 +147,35 @@ void window_xid_create(Fl_Window* win, void (*before_map_func)(Fl_Window*), int 
 		XChangeProperty(fl_display, xp->xid, WM_PROTOCOLS, XA_ATOM, 32, 0, (unsigned char*)&WM_DELETE_WINDOW, 1);
 
 		// send size limits and border:
+#if FL_API_VERSION < 10400
 		xp->sendxjunk();
+#else
+		{
+			XSizeHints *hints = XAllocSizeHints();
+			if (hints) {
+				hints->min_width = win->w();
+				hints->min_height = win->h();
+				hints->max_width = win->w();
+				hints->max_height = win->h();
+				hints->win_gravity = StaticGravity;
+				hints->flags = PMinSize | PMaxSize | PWinGravity;
+				XSetWMNormalHints(fl_display, xp->xid, hints);
+				XFree(hints);
+			}
+			long prop[5] = {0, 1, 1, 0, 0};
+			prop[0] = 1;
+			prop[1] = 1 | 2 | 16;
+			if (!win->border()) {
+				prop[0] |= 2;
+				prop[2] = 0;
+			}
+			Atom motif_hints = XInternAtom(fl_display, "_MOTIF_WM_HINTS", False);
+			if (motif_hints != None) {
+				XChangeProperty(fl_display, xp->xid, motif_hints, motif_hints,
+				                32, PropModeReplace, (unsigned char *)prop, 5);
+			}
+		}
+#endif
 
 		// set the class property, which controls the icon used:
 		if(win->xclass()) {
