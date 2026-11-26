@@ -42,6 +42,134 @@ namespace edelib {
 
 #if FL_API_VERSION >= 10400
 static char fl_show_iconic = 0;
+
+/*
+ * FLTK 1.4 does not make Fl_X::sendxjunk() available, so this is a port of what FLTK 1.4.5 does when
+ * it sends the size hints and the Motif hints (Fl_x.cxx), including the default size range that
+ * Fl_Window::default_size_range() calculates when size_range() was not called. This way windows with a
+ * resizable() widget, or with an explicit size_range(), can still be resized. Screen scaling is not
+ * applied, as the rest of window_xid_create() does not apply it either.
+ */
+static void send_size_hints(Fl_Window* win, ::Window xid) {
+	if(win->parent())
+		return;
+
+	int minw, minh, maxw, maxh, dw, dh, aspect;
+
+	if(!win->get_size_range(&minw, &minh, &maxw, &maxh, &dw, &dh, &aspect)) {
+		/* size_range() was not called, so calculate the default one */
+		dw = dh = aspect = 0;
+		maxw = maxh = 0;
+
+		Fl_Widget* r = win->resizable();
+
+		if(!r) {
+			minw = maxw = win->w();
+			minh = maxh = win->h();
+		} else {
+			/* clip the resizable widget to the window */
+			int L = (r == win ? 0 : r->x());
+			int R = L + r->w();
+			if(R < 0 || L > win->w()) {
+				R = L;
+			} else {
+				if(L < 0) L = 0;
+				if(R > win->w()) R = win->w();
+			}
+			int rw = R - L;
+
+			int T = (r == win ? 0 : r->y());
+			int B = T + r->h();
+			if(B < 0 || T > win->h()) {
+				B = T;
+			} else {
+				if(T < 0) T = 0;
+				if(B > win->h()) B = win->h();
+			}
+			int rh = B - T;
+
+			/* the non-resizable part of the window */
+			minw = win->w() - rw;
+			minh = win->h() - rh;
+
+			/* the resizable part is limited to 100x100 so it can shrink too */
+			if(rw > 100) rw = 100;
+			if(rh > 100) rh = 100;
+
+			minw += rw;
+			minh += rh;
+
+			/* no resizing in a direction where the resizable widget has no size */
+			if(r->w() == 0) minw = maxw = win->w();
+			if(r->h() == 0) minh = maxh = win->h();
+		}
+	}
+
+	XSizeHints* hints = XAllocSizeHints();
+	if(!hints)
+		return;
+
+	hints->min_width   = minw;
+	hints->min_height  = minh;
+	hints->max_width   = maxw;
+	hints->max_height  = maxh;
+	hints->width_inc   = dw;
+	hints->height_inc  = dh;
+	hints->win_gravity = StaticGravity;
+
+	/* see /usr/include/X11/Xm/MwmUtil.h: 0, MWM_FUNC_ALL, MWM_DECOR_ALL */
+	long prop[5] = {0, 1, 1, 0, 0};
+
+	if(hints->min_width != hints->max_width || hints->min_height != hints->max_height) {
+		/* resizable */
+		hints->flags = PMinSize | PWinGravity;
+
+		if(hints->max_width >= hints->min_width || hints->max_height >= hints->min_height) {
+			hints->flags = PMinSize | PMaxSize | PWinGravity;
+
+			/* only one maximum size can't be set, so guess the other one */
+			if(hints->max_width < hints->min_width) hints->max_width = Fl::w();
+			if(hints->max_height < hints->min_height) hints->max_height = Fl::h();
+		}
+
+		if(hints->width_inc && hints->height_inc)
+			hints->flags |= PResizeInc;
+
+		if(aspect) {
+			hints->min_aspect.x = hints->max_aspect.x = hints->min_width;
+			hints->min_aspect.y = hints->max_aspect.y = hints->min_height;
+			hints->flags |= PAspect;
+		}
+	} else {
+		/* not resizable */
+		hints->flags = PMinSize | PMaxSize | PWinGravity;
+		prop[0] = 1;          /* MWM_HINTS_FUNCTIONS */
+		prop[1] = 1 | 2 | 16; /* MWM_FUNC_ALL | MWM_FUNC_RESIZE | MWM_FUNC_MAXIMIZE */
+	}
+
+	/*
+	 * FLTK uses its protected force_position() flag here; a window that was moved before being
+	 * shown has a position different than 0,0, so use that to ask the window manager to honor it
+	 */
+	if(win->x() != 0 || win->y() != 0) {
+		hints->flags |= USPosition;
+		hints->x = win->x();
+		hints->y = win->y();
+	}
+
+	if(!win->border()) {
+		prop[0] |= 2; /* MWM_HINTS_DECORATIONS */
+		prop[2] = 0;  /* no decorations */
+	}
+
+	XSetWMNormalHints(fl_display, xid, hints);
+
+	Atom motif_hints = XInternAtom(fl_display, "_MOTIF_WM_HINTS", False);
+	if(motif_hints != None)
+		XChangeProperty(fl_display, xid, motif_hints, motif_hints, 32, PropModeReplace, (unsigned char*)prop, 5);
+
+	XFree(hints);
+}
 #endif
 
 static const int childEventMask = ExposureMask;
@@ -150,31 +278,7 @@ void window_xid_create(Fl_Window* win, void (*before_map_func)(Fl_Window*), int 
 #if FL_API_VERSION < 10400
 		xp->sendxjunk();
 #else
-		{
-			XSizeHints *hints = XAllocSizeHints();
-			if (hints) {
-				hints->min_width = win->w();
-				hints->min_height = win->h();
-				hints->max_width = win->w();
-				hints->max_height = win->h();
-				hints->win_gravity = StaticGravity;
-				hints->flags = PMinSize | PMaxSize | PWinGravity;
-				XSetWMNormalHints(fl_display, xp->xid, hints);
-				XFree(hints);
-			}
-			long prop[5] = {0, 1, 1, 0, 0};
-			prop[0] = 1;
-			prop[1] = 1 | 2 | 16;
-			if (!win->border()) {
-				prop[0] |= 2;
-				prop[2] = 0;
-			}
-			Atom motif_hints = XInternAtom(fl_display, "_MOTIF_WM_HINTS", False);
-			if (motif_hints != None) {
-				XChangeProperty(fl_display, xp->xid, motif_hints, motif_hints,
-				                32, PropModeReplace, (unsigned char *)prop, 5);
-			}
-		}
+		send_size_hints(win, xp->xid);
 #endif
 
 		// set the class property, which controls the icon used:
