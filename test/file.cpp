@@ -24,7 +24,8 @@ UT_FUNC(File, "Test File")
 UT_FUNC(FileFunctions, "Test File functions")
 {
 	UT_VERIFY( file_path("gcc") == "/usr/bin/gcc" );
-	UT_VERIFY( file_path("gdb") == "/usr/bin/gdb" );
+	/* use env instead of gdb, which is not always installed */
+	UT_VERIFY( file_path("env") == "/usr/bin/env" || file_path("env") == "/bin/env" );
 	UT_VERIFY( file_path("/bin/mkdir") == "/bin/mkdir" );
 
 #if defined(sun) || defined(__sun)

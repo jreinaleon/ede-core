@@ -21,6 +21,14 @@ EDELIB_NS_USE
 #define DATA_HOME_ENV  "XDG_DATA_HOME"
 #define DATA_DIRS_ENV  "XDG_DATA_DIRS"
 
+/* restore a variable saved earlier, removing it if it was not set before */
+static void restore_env(const char *name, const std::string &saved) {
+	if(saved.empty())
+		edelib_unsetenv(name);
+	else
+		edelib_setenv(name, saved.c_str(), 1);
+}
+
 UT_FUNC(ResourceTestReading, "Test resource reading")
 {
 	dir_create(SAMPLE_RES_DIR);
@@ -122,8 +130,8 @@ long_str_value = aaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaa aaaaaaaa
 	UT_VERIFY( retsz == 0 );
 
 	// restore env vars and delete files
-	edelib_setenv(CONFIG_HOME_ENV, config_home_saved.c_str(), 1);
-	edelib_setenv(CONFIG_DIRS_ENV, config_dirs_saved.c_str(), 1);
+	restore_env(CONFIG_HOME_ENV, config_home_saved);
+	restore_env(CONFIG_DIRS_ENV, config_dirs_saved);
 
 	file_remove(SAMPLE_USER_DIR"/ede/foo.conf");
 	file_remove(SAMPLE_SYS_DIR"/ede/foo.conf");
@@ -201,8 +209,8 @@ user_altered_value = 5\n\
 	UT_VERIFY( ret == 5 );
 
 	// restore env vars and delete files
-	edelib_setenv(CONFIG_HOME_ENV, config_home_saved.c_str(), 1);
-	edelib_setenv(CONFIG_DIRS_ENV, config_dirs_saved.c_str(), 1);
+	restore_env(CONFIG_HOME_ENV, config_home_saved);
+	restore_env(CONFIG_DIRS_ENV, config_dirs_saved);
 
 	file_remove(SAMPLE_USER_DIR"/ede/foo.conf");
 	file_remove(SAMPLE_SYS_DIR"/ede/foo.conf");
@@ -281,8 +289,8 @@ buggy buggy value = 3 \n\
 	UT_VERIFY( r.get("global", "buggy_buggy_value", ret, 3) == false );
 
 	// restore env vars and delete files
-	edelib_setenv(CONFIG_HOME_ENV, config_home_saved.c_str(), 1);
-	edelib_setenv(CONFIG_DIRS_ENV, config_dirs_saved.c_str(), 1);
+	restore_env(CONFIG_HOME_ENV, config_home_saved);
+	restore_env(CONFIG_DIRS_ENV, config_dirs_saved);
 
 	file_remove(SAMPLE_USER_DIR"/ede/foo.conf");
 	file_remove(SAMPLE_SYS_DIR"/ede/foo-not-found.conf");
@@ -345,8 +353,8 @@ user_altered_value = 5\n\
 	UT_VERIFY( Resource::find_config("foo", RES_SYS_ONLY) == SAMPLE_SYS_DIR"/ede/foo.conf");
 
 	// restore env vars and delete files
-	edelib_setenv(CONFIG_HOME_ENV, config_home_saved.c_str(), 1);
-	edelib_setenv(CONFIG_DIRS_ENV, config_dirs_saved.c_str(), 1);
+	restore_env(CONFIG_HOME_ENV, config_home_saved);
+	restore_env(CONFIG_DIRS_ENV, config_dirs_saved);
 
 	file_remove(SAMPLE_USER_DIR"/ede/foo.conf");
 	file_remove(SAMPLE_SYS_DIR"/ede/foo.conf");
@@ -406,8 +414,8 @@ user_altered_value = 5\n\
 	UT_VERIFY( Resource::find_config("foo", RES_SYS_ONLY, NULL) == SAMPLE_SYS_DIR"/foo.conf");
 
 	// restore env vars and delete files
-	edelib_setenv(CONFIG_HOME_ENV, config_home_saved.c_str(), 1);
-	edelib_setenv(CONFIG_DIRS_ENV, config_dirs_saved.c_str(), 1);
+	restore_env(CONFIG_HOME_ENV, config_home_saved);
+	restore_env(CONFIG_DIRS_ENV, config_dirs_saved);
 
 	file_remove(SAMPLE_USER_DIR"/foo.conf");
 	file_remove(SAMPLE_SYS_DIR"/foo.conf");
@@ -452,8 +460,8 @@ UT_FUNC(ResourceTestFindData, "Test resource data find")
 	UT_VERIFY( Resource::find_data("taz", RES_SYS_ONLY) == SAMPLE_SYS_DIR"/ede/taz");
 
 	// restore env vars and delete files
-	edelib_setenv(DATA_HOME_ENV, data_home_saved.c_str(), 1);
-	edelib_setenv(DATA_DIRS_ENV, data_dirs_saved.c_str(), 1);
+	restore_env(DATA_HOME_ENV, data_home_saved);
+	restore_env(DATA_DIRS_ENV, data_dirs_saved);
 
 	dir_remove(SAMPLE_USER_DIR"/ede/baz");
 	dir_remove(SAMPLE_SYS_DIR"/ede/taz");
