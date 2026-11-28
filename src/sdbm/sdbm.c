@@ -339,7 +339,7 @@ int need;
  * we still cannot fit the key. say goodnight.
  */
 #ifdef BADMESS
-	{ ssize_t r = write(2, "sdbm: cannot insert after SPLTMAX attempts.\n", 44); (void) r; /* mensaje de diagnostico: si falla no hay nada mas que hacer */ }
+	{ ssize_t r = write(2, "sdbm: cannot insert after SPLTMAX attempts.\n", 44); (void) r; /* diagnostic message: if it fails there is nothing else to do */ }
 #endif
 	return 0;
 

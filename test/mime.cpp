@@ -18,12 +18,12 @@ UT_FUNC(MimeTypeTest, "Test MimeType")
 	/* unrecognized */
 	mt.set("ede.conf");
 	UT_VERIFY( mt.type() == "application/octet-stream" );
-	/* la base MIME actual capitaliza los comentarios ("Unknown"): se comparan sin distinguir mayusculas */
+	/* the current MIME database capitalizes the comments ("Unknown"): compare ignoring case */
 	UT_VERIFY( strcasecmp(mt.comment().c_str(), "unknown") == 0 );
 	UT_VERIFY( mt.icon_name() == "application-octet-stream");
 
-	/* el tipo se deduce del nombre pero el fichero debe existir: se crea uno vacio
-	 * (antes dependia de que Jam dejara aqui un mime.o real) */
+	/* the type is deduced from the name but the file must exist: create an empty one
+	 * (it used to depend on Jam leaving a real mime.o here) */
 	FILE* fo = fopen("mime_test_object.o", "w");
 	if(fo)
 		fclose(fo);
@@ -37,7 +37,7 @@ UT_FUNC(MimeTypeTest, "Test MimeType")
 	remove("mime_test_object.o");
 
 	mt.set("perf/asciidoc.html");
-	/* perf/asciidoc.html es XHTML: segun la base MIME puede ser text/html o application/xhtml+xml */
+	/* perf/asciidoc.html is XHTML: depending on the MIME database it can be text/html or application/xhtml+xml */
 	UT_VERIFY( mt.type() == "text/html" || mt.type() == "application/xhtml+xml" );
 	UT_VERIFY( mt.icon_name() == "text-html" );
 

@@ -4,7 +4,7 @@
 #include <limits.h>
 #include "UnitTest.h"
 
-/* los tests abren ficheros de datos con ruta relativa: se ejecutan siempre desde el directorio del ejecutable */
+/* the tests open data files with a relative path: they always run from the executable directory */
 static void chdir_to_executable(const char* argv0) {
 	char path[PATH_MAX];
 	ssize_t n = readlink("/proc/self/exe", path, sizeof(path) - 1);

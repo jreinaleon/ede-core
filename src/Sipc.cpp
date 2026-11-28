@@ -258,7 +258,7 @@ bool SipcClient::connect(const char* prefix) {
 	return true;
 }
 
-/* escribe todo el bloque: repite si write() escribe menos bytes de los pedidos o es interrumpido */
+/* write the whole block: retry if write() writes fewer bytes than requested or is interrupted */
 static bool write_fully(int fd, const char* buf, size_t len) {
 	while(len > 0) {
 		ssize_t n = ::write(fd, buf, len);

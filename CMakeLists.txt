@@ -6,7 +6,7 @@ option(EDELIB_ENABLE_RTTI "Definir EDELIB_HAVE_RTTI" ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Tipo de compilacion" FORCE)
 endif()
-# sin -DNDEBUG, igual que el sistema de compilacion anterior (Jam)
+# without -DNDEBUG, same as the previous build system (Jam)
 set(CMAKE_C_FLAGS_RELEASE "-O2")
 set(CMAKE_CXX_FLAGS_RELEASE "-O2")
 
@@ -95,7 +95,7 @@ if(FLTK_CONFIG)
   endif()
 endif()
 
-# ---------------------------------------------------------------- ficheros generados
+# ---------------------------------------------------------------- generated files
 set(EDELIB_HAVE_ISO_VARARGS ${HAVE_ISO_VARARGS})
 set(EDELIB_HAVE_GNUC_VARARGS ${HAVE_GNUC_VARARGS})
 set(EDELIB_HAVE_DBUS ${HAVE_DBUS})
@@ -133,12 +133,12 @@ set(EDELIB_DBUS_SOURCES
   src/EdbusConnection.cpp src/EdbusData.cpp src/EdbusDict.cpp src/EdbusError.cpp
   src/EdbusList.cpp src/EdbusMessage.cpp src/EdbusObjectPath.cpp)
 
-# TinyScheme usa gettext (SCHEME_FLAGS de Jam)
+# TinyScheme uses gettext (SCHEME_FLAGS from Jam)
 set_source_files_properties(src/ts/scheme.c src/ts/utf8.c PROPERTIES COMPILE_DEFINITIONS USE_GETTEXT)
 
-# --- cabeceras de Scheme generadas (antes las creaba configure.in) ---
-# gen-c-string.sh deduce el nombre de la variable del fichero que recibe,
-# asi que se ejecuta dentro de sslib/ con el nombre sin ruta
+# --- generated Scheme headers (they used to be created by configure.in) ---
+# gen-c-string.sh derives the variable name from the file it receives,
+# so it runs inside sslib/ with the file name without a path
 file(MAKE_DIRECTORY ${PROJECT_BINARY_DIR}/sslib ${PROJECT_BINARY_DIR}/src)
 foreach(ss init theme)
   add_custom_command(
@@ -149,7 +149,7 @@ foreach(ss init theme)
     VERBATIM)
   list(APPEND EDELIB_SS_HEADERS ${PROJECT_BINARY_DIR}/sslib/${ss}_ss.h)
 endforeach()
-# Theme.cpp y ThemeLoader.cpp los incluyen como "../sslib/xxx_ss.h"; con -I build/src resuelven a build/sslib
+# Theme.cpp and ThemeLoader.cpp include them as "../sslib/xxx_ss.h"; with -I build/src they resolve to build/sslib
 
 function(edelib_common_settings tgt)
   target_include_directories(${tgt} PUBLIC ${PROJECT_SOURCE_DIR} ${PROJECT_BINARY_DIR} ${PROJECT_BINARY_DIR}/edelib)
@@ -190,9 +190,9 @@ option(EDELIB_BUILD_TESTS "Compilar los tests" ON)
 if(EDELIB_BUILD_TESTS AND TARGET edelib_gui)
   enable_testing()
 
-  # los tests usan ficheros de datos (y sus propios fuentes) con ruta relativa y escriben
-  # ficheros temporales: se copia test/ junto al ejecutable y se ejecutan alli.
-  # Si se cambian los datos hay que volver a ejecutar cmake para copiarlos.
+  # the tests use data files (and their own sources) with a relative path and write
+  # temporary files: test/ is copied next to the executable and they run there.
+  # If the data changes, cmake has to be run again to copy it.
   file(COPY ${PROJECT_SOURCE_DIR}/test/ DESTINATION ${PROJECT_BINARY_DIR}/test PATTERN "xdg" EXCLUDE)
 
   set(EDELIB_TEST_SOURCES
