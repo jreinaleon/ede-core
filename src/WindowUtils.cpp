@@ -182,6 +182,14 @@ static const int XEventMask = ExposureMask | StructureNotifyMask |
 
 /* stolen from FLTK */
 void window_xid_create(Fl_Window* win, void (*before_map_func)(Fl_Window*), int background_pixel) {
+	if(!win) return;
+	if(!fl_display) {
+		if(before_map_func)
+			(*before_map_func)(win);
+		win->Fl_Window::show();
+		return;
+	}
+
 	Fl_Group::current(0); // get rid of very common user bug: forgot end()
 
 	int X = win->x();

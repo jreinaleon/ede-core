@@ -112,6 +112,10 @@ static short xevent_added = 0;
 
 static void init_atoms_once(void) {
 	if(atoms_inited) return;
+	if(!fl_display) {
+		atoms_inited = 1;
+		return;
+	}
 
 	REGISTER_ATOM(_XA_NET_WORKAREA,                     "_NET_WORKAREA");
 
@@ -218,7 +222,8 @@ void netwm_callback_add(NetwmCallback cb, void *data) {
 	E_RETURN_IF_FAIL(cb != NULL);
 
 	fl_open_display();
-	init_atoms_once();
+	if(!fl_display) return;
+		init_atoms_once();
 
 	/* to catch _XA_NET_CURRENT_DESKTOP and such events */
 	if(!input_selected) {
@@ -254,7 +259,8 @@ void netwm_callback_remove(NetwmCallback cb) {
 }
 
 bool netwm_workarea_get_size(int& x, int& y, int& w, int &h) {
-	init_atoms_once();
+	if(!fl_display) return false;
+		init_atoms_once();
 
 	Atom real;
 	int  format;
@@ -284,7 +290,8 @@ bool netwm_workarea_get_size(int& x, int& y, int& w, int &h) {
 }
 
 int netwm_workspace_get_count(void) {
-	init_atoms_once();
+	if(!fl_display) return 1;
+		init_atoms_once();
 
 	Atom real;
 	int format;
@@ -304,7 +311,8 @@ int netwm_workspace_get_count(void) {
 }
 
 void netwm_workspace_change(int n) {
-	init_atoms_once();
+	if(!fl_display) return;
+		init_atoms_once();
 
 	XEvent xev;
 	Window root_win = RootWindow(fl_display, fl_screen);
@@ -325,7 +333,8 @@ void netwm_workspace_change(int n) {
 }
 
 int netwm_workspace_get_current(void) {
-	init_atoms_once();
+	if(!fl_display) return 0;
+		init_atoms_once();
 
 	Atom real;
 	int format;
@@ -346,6 +355,7 @@ int netwm_workspace_get_current(void) {
 
 int netwm_workspace_get_names(char**& names) {
 	names = 0;
+	if(!fl_display) return 0;
 
 	int wc = netwm_workspace_get_count();
 	if(wc <= 0) return 0;
@@ -397,7 +407,8 @@ void netwm_workspace_free_names(char **names) {
 }
 
 void netwm_window_set_type(Window win, int t) {
-	init_atoms_once();
+	if(!fl_display) return;
+		init_atoms_once();
 
 	/* default */
 	Atom type = _XA_NET_WM_WINDOW_TYPE_NORMAL;
@@ -425,7 +436,8 @@ void netwm_window_set_type(Window win, int t) {
 }
 
 int netwm_window_get_type(Window win) {
-	init_atoms_once();
+	if(!fl_display) return -1;
+		init_atoms_once();
 
 	Atom real;
 	int format;
@@ -461,7 +473,8 @@ int netwm_window_get_type(Window win) {
 }
 
 void netwm_window_set_strut(Window win, int left, int right, int top, int bottom) {
-	init_atoms_once();
+	if(!fl_display) return;
+		init_atoms_once();
 	/* TODO: should be longs */
 	long strut[4] = {left, right, top, bottom};
 
@@ -470,7 +483,8 @@ void netwm_window_set_strut(Window win, int left, int right, int top, int bottom
 }
 
 void netwm_window_set_strut_partial(Window win, int sizes[12]) {
-	init_atoms_once();
+	if(!fl_display) return;
+		init_atoms_once();
 	/* TODO: should be longs */
 	long *strutp = (long*)sizes;
 
@@ -479,17 +493,20 @@ void netwm_window_set_strut_partial(Window win, int sizes[12]) {
 }
 
 void netwm_window_remove_strut(Window win) {
-	init_atoms_once();
+	if(!fl_display) return;
+		init_atoms_once();
 	XDeleteProperty(fl_display, win, _XA_NET_WM_STRUT);
 }
 
 void netwm_window_remove_strut_partial(Window win) {
-	init_atoms_once();
+	if(!fl_display) return;
+		init_atoms_once();
 	XDeleteProperty(fl_display, win, _XA_NET_WM_STRUT_PARTIAL);
 }
 
 int netwm_window_get_all_mapped(Window **windows) {
-	init_atoms_once();
+	if(!fl_display) return -1;
+		init_atoms_once();
 
 	Atom real;
 	int format;
@@ -510,7 +527,8 @@ int netwm_window_get_all_mapped(Window **windows) {
 int netwm_window_get_workspace(Window win) {
 	E_RETURN_VAL_IF_FAIL(win >= 0, -1);
 
-	init_atoms_once();
+	if(!fl_display) return -1;
+		init_atoms_once();
 
 	Atom real;
 	int format;
@@ -553,7 +571,8 @@ int netwm_window_is_manageable(Window win) {
 }
 
 char *netwm_window_get_title(Window win) {
-	init_atoms_once();
+	if(!fl_display) return NULL;
+		init_atoms_once();
 
 	XTextProperty xtp;
 	char		  *title = NULL, *ret = NULL;
@@ -637,7 +656,8 @@ static long *find_best_icon(long *data, int n, unsigned int req_w, unsigned int 
 
 Fl_RGB_Image *netwm_window_get_icon(Window win, unsigned int requested_width) {
 	E_RETURN_VAL_IF_FAIL(win >= 0, 0);
-	init_atoms_once();
+	if(!fl_display) return 0;
+		init_atoms_once();
 
 	Atom real;
 	int  format;
@@ -684,7 +704,8 @@ Fl_RGB_Image *netwm_window_get_icon(Window win, unsigned int requested_width) {
 }
 
 Window netwm_window_get_active(void) {
-	init_atoms_once();
+	if(!fl_display) return (Window)-1;
+		init_atoms_once();
 
 	Atom real;
 	int format;
@@ -705,7 +726,8 @@ Window netwm_window_get_active(void) {
 }
 
 void netwm_window_set_active(Window win, int source) {
-	init_atoms_once();	
+	if(!fl_display) return;
+		init_atoms_once();	
 
 	XEvent xev;
 	memset(&xev, 0, sizeof(xev));

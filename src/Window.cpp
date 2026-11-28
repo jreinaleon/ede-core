@@ -224,7 +224,7 @@ void Window::init(int c) {
 
 	/* XSETTINGS stuff */
 	xs = new XSettingsClient();
-	if(!xs->init(fl_display, fl_screen, xsettings_cb, this)) {
+	if(!fl_display || !xs->init(fl_display, fl_screen, xsettings_cb, this)) {
 		delete xs;
 		xs = NULL;
 	}
@@ -269,7 +269,8 @@ void Window::show(void) {
 
 		window_xid_create(this, set_titlebar_icon, background_pixel);
 	} else {
-		XMapRaised(fl_display, fl_xid(this));
+		if(fl_display)
+			XMapRaised(fl_display, fl_xid(this));
 	}
 }
 

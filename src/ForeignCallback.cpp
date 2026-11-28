@@ -100,6 +100,7 @@ done:
 
 void foreign_callback_add(Fl_Window *win, const char *id, ForeignCallback cb, void *data) {
 	fl_open_display();
+	if(!fl_display) return;
 
 	init_foreign_callback_atom_once();
 

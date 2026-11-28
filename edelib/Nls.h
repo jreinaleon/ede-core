@@ -35,10 +35,19 @@
 #  define _(s) gettext(s)
 # endif
 #else
-# define textdomain(domain) ((const char*)domain)
-# define bindtextdomain(domain, dir) ((const char*)dir)
-# define bind_textdomain_codeset(domain, codeset) ((const char*)codeset)
-# define _(s)  (s)
+# include <libintl.h>
+# ifndef textdomain
+#  define textdomain(domain) ((const char*)domain)
+# endif
+# ifndef bindtextdomain
+#  define bindtextdomain(domain, dir) ((const char*)dir)
+# endif
+# ifndef bind_textdomain_codeset
+#  define bind_textdomain_codeset(domain, codeset) ((const char*)codeset)
+# endif
+# ifndef _
+#  define _(s)  (s)
+# endif
 #endif
 
 #define N_(s) (s)
