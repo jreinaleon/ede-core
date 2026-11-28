@@ -112,10 +112,8 @@ static short xevent_added = 0;
 
 static void init_atoms_once(void) {
 	if(atoms_inited) return;
-	if(!fl_display) {
-		atoms_inited = 1;
-		return;
-	}
+	/* do not mark atoms as registered while there is no display yet */
+	if(!fl_display) return;
 
 	REGISTER_ATOM(_XA_NET_WORKAREA,                     "_NET_WORKAREA");
 
@@ -553,6 +551,13 @@ int netwm_window_get_workspace(Window win) {
 }
 
 int netwm_window_is_manageable(Window win) {
+	/* override-redirect windows (menus, tooltips) are never managed windows */
+	if(fl_display) {
+		XWindowAttributes attrs;
+		if(XGetWindowAttributes(fl_display, win, &attrs) && attrs.override_redirect)
+			return 0;
+	}
+
 	int t = netwm_window_get_type(win);
 	if(t < 0)
 		return t;
