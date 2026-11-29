@@ -135,7 +135,7 @@ public:
 
 // width of label, including effect of & characters and image if given
 int MenuItem::measure(int* hp, const MenuBase* m) const {
-  Fl_Label l;
+  Fl_Label l = {}; // zero every field, including those added in FLTK 1.4
   l.value   = text;
   l.image   = 0;
   l.deimage = 0;
@@ -153,7 +153,7 @@ int MenuItem::measure(int* hp, const MenuBase* m) const {
 }
 
 void MenuItem::draw(int x, int y, int w, int h, const MenuBase* m, int selected, int label_gap) const {
-  Fl_Label l;
+  Fl_Label l = {}; // zero every field, including those added in FLTK 1.4
   l.value   = text;
   l.image   = 0;
   l.deimage = 0;
