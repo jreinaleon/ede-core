@@ -79,7 +79,8 @@ void listener_remove_fd(int fd, int when) {
 	int i, j;
 	maxfd = -1; // recalculate maxfd in the fly
 
-	for(i = j = 0; i < fd_array_size; i++) {
+	/* only the first nfds entries are in use; fd_array_size is the allocated capacity */
+	for(i = j = 0; i < nfds; i++) {
 		if(fd_array[i].fd == fd) {
 			int e = fd_array[i].events & ~when;
 
@@ -97,7 +98,7 @@ void listener_remove_fd(int fd, int when) {
 		j++;
 	}
 
-	fd_array_size = j;
+	nfds = j;
 
 	if(when & LISTENER_READ)
 		FD_CLR(fd, &fdsets[0]);
@@ -126,7 +127,7 @@ double listener_wait(double t) {
 	}
 
 	if(n > 0) {
-		for(int i = 0; i < fd_array_size; i++) {
+		for(int i = 0; i < nfds; i++) {
 			int f = fd_array[i].fd;
 			short ev = 0;
 
