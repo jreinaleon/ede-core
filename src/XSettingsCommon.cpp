@@ -374,12 +374,18 @@ XSettingsList* xsettings_decode(unsigned char* data, /*size_t*/ int len, unsigne
 				break;
 
 			default:
-				break;
+				/* the XSETTINGS spec says unknown types are skipped; there is no value to read */
+				EWARNING(ESTRLOC ": Unknown setting type %i for '%s', skipped\n", (int)type, setting->name);
+				xsettings_setting_free(setting);
+				setting = NULL;
+				continue;
 		}
 
 		setting->type = (XSettingsType)type;
-		xsettings_list_add(&settings_list, setting);
-		/* FIXME: free if failed */
+
+		/* a duplicated name is not added to the list, so it must be freed here */
+		if(!xsettings_list_add(&settings_list, setting))
+			xsettings_setting_free(setting);
 
 		setting = NULL;
 	}

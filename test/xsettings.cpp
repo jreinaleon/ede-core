@@ -1,4 +1,5 @@
 #include <edelib/XSettingsCommon.h>
+#include <X11/Xmd.h>
 #include <stdio.h>
 #include <string.h>
 #include "UnitTest.h"
@@ -161,4 +162,49 @@ UT_FUNC(XSettingsListTest, "Test XSETTINGS list")
 	UT_VERIFY( len == 1 );
 
 	xsettings_list_free(list);
+}
+
+/* builds an XSETTINGS property in local byte order with the given int settings */
+static int build_int_property(unsigned char* buf, const char** names, int n) {
+	XSettingsBuffer b;
+	b.data = b.pos = buf;
+
+	*b.pos = xsettings_byte_order();
+	b.pos += 4;
+	*(CARD32*)b.pos = 7; /* serial */
+	b.pos += 4;
+	*(CARD32*)b.pos = n;
+	b.pos += 4;
+
+	for(int i = 0; i < n; i++) {
+		XSettingsSetting s;
+		s.name = (char*)names[i];
+		s.type = XSETTINGS_TYPE_INT;
+		s.data.v_int = i;
+		s.last_change_serial = 0;
+		xsettings_encode(&s, &b);
+	}
+
+	return (int)(b.pos - b.data);
+}
+
+UT_FUNC(XSettingsDecodeTest, "Test XSETTINGS decode")
+{
+	unsigned char buf[256];
+	const char* names[] = { "Net/One", "Net/Two", "Net/One" };
+
+	unsigned long serial = 0;
+	int len = build_int_property(buf, names, 3);
+	XSettingsList* lst = xsettings_decode(buf, len, &serial);
+
+	UT_VERIFY( lst != NULL );
+	UT_VERIFY( serial == 7 );
+	/* the duplicate is dropped (and freed, which ASan checks) */
+	UT_VERIFY( xsettings_list_find(lst, "Net/One") != NULL );
+	UT_VERIFY( xsettings_list_find(lst, "Net/Two") != NULL );
+	UT_VERIFY( lst->next != NULL && lst->next->next == NULL );
+	xsettings_list_free(lst);
+
+	/* a truncated property is rejected without leaking */
+	UT_VERIFY( xsettings_decode(buf, len - 3, NULL) == NULL );
 }
