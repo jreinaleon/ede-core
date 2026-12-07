@@ -35,6 +35,8 @@
 #include <edelib/edelib-global.h>
 #include <edelib/Debug.h>
 #include <list>
+#include <memory>
+#include <string>
 
 #ifndef UNIX_PATH_MAX
 # define UNIX_PATH_MAX 108
@@ -45,65 +47,73 @@
 
 namespace edelib {
 
-typedef std::list<SipcClientPrivate*> ConnectionList;
-typedef std::list<SipcClientPrivate*>::iterator ConnectionListIter;
-
 static void server_cb(int fd, void* data);
 
+/* owns a socket descriptor; closes it on destruction */
 struct SipcClientPrivate {
-	int   fd;
-	char *path;
+	int fd;
 
+	SipcClientPrivate() : fd(-1) { }
+	explicit SipcClientPrivate(int f) : fd(f) { }
 	~SipcClientPrivate() {
 		if(fd > -1)
 			close(fd);
-		free(path);
 	}
+
+	SipcClientPrivate(const SipcClientPrivate&) = delete;
+	SipcClientPrivate& operator=(const SipcClientPrivate&) = delete;
 };
+
+typedef std::list<std::unique_ptr<SipcClientPrivate> > ConnectionList;
+typedef ConnectionList::iterator ConnectionListIter;
 
 struct SipcServerPrivate {
 	int            fd;
-	char          *path;
+	std::string    path;
+	bool           bound;
 	SipcCallback   cb;
 	void          *arg;
 	ConnectionList accepted_connections;
 
+	SipcServerPrivate() : fd(-1), bound(false), cb(0), arg(0) { }
 	~SipcServerPrivate();
 };
 
 SipcServerPrivate::~SipcServerPrivate() {
+	/* stop listening; the descriptors are closed by the SipcClientPrivate destructors */
 	ConnectionListIter it = accepted_connections.begin(), it_end = accepted_connections.end();
-	for(; it != it_end; ++it) {
+	for(; it != it_end; ++it)
 		listener_remove_fd((*it)->fd);
-		close((*it)->fd);
-		free((*it)->path);
+	accepted_connections.clear();
+
+	if(fd > -1) {
+		listener_remove_fd(fd);
+		close(fd);
 	}
 
-	if(fd > -1)
-		close(fd);
-	unlink(path);
-	free(path);
+	/* remove the socket file only if this server created it */
+	if(bound)
+		unlink(path.c_str());
 }
 
-static char* get_username(void) {
-	char* name = getenv("USER");
+static const char* get_username(void) {
+	const char* name = getenv("USER");
 	if(!name) {
 		struct passwd* pw = getpwuid(getuid());
 		if(!pw)
-			name = (char*)"__unknown__";
-		else { 
-			// should this be copied ?
+			name = "__unknown__";
+		else
 			name = pw->pw_name;
-		}
 	}
 	return name;
 }
 
-static char* make_socket_filename(const char* prefix) {
+static std::string make_socket_filename(const char* prefix) {
 	char buf[UNIX_PATH_MAX];
 
+	/* snprintf truncates, so the result always fits in sockaddr_un::sun_path */
 	snprintf(buf, sizeof(buf), "/tmp/.%s.%s.socket", prefix, get_username());
-	return strdup(buf);
+	return buf;
 }
 
 static bool file_is_socket(const char* path) {
@@ -118,17 +128,23 @@ static bool file_is_socket(const char* path) {
 	return false;
 }
 
+static void fill_address(struct sockaddr_un& addr, const std::string& path) {
+	memset(&addr, 0, sizeof(addr));
+	addr.sun_family = AF_UNIX;
+	strncpy(addr.sun_path, path.c_str(), sizeof(addr.sun_path) - 1);
+}
+
 static void accept_new_connection(SipcServerPrivate* p) {
-	socklen_t alen;
+	int cfd = accept(p->fd, NULL, NULL);
+	if(cfd == -1) {
+		E_WARNING(E_STRLOC ": accept() failed: %s\n", strerror(errno));
+		return;
+	}
 
-	SipcClientPrivate* cp = new SipcClientPrivate;
-	cp->path = 0;
-	cp->fd = accept(p->fd, NULL, &alen);
-
-	p->accepted_connections.push_back(cp);
+	p->accepted_connections.emplace_back(new SipcClientPrivate(cfd));
 
 	/* listen accepted clients */
-	listener_add_fd(cp->fd, server_cb, p);
+	listener_add_fd(cfd, server_cb, p);
 }
 
 static void server_cb(int fd, void* data) {
@@ -141,7 +157,8 @@ static void server_cb(int fd, void* data) {
 
 	char c;
 	int  nc, i = 0;
-	char buf[MSG_LEN_MAX];
+	/* one more byte for the terminating '\0' of a message of MSG_LEN_MAX chars */
+	char buf[MSG_LEN_MAX + 1];
 	memset(buf, 0, sizeof(buf));
 
 	nc = ::read(fd, &c, 1);
@@ -158,9 +175,7 @@ static void server_cb(int fd, void* data) {
 		for(; it != it_end; ++it) {
 			if((*it)->fd == fd) {
 				listener_remove_fd(fd);
-				close(fd);
-				free((*it)->path);
-				delete *it;
+				/* the destructor closes the descriptor */
 				priv->accepted_connections.erase(it);
 				break;
 			}
@@ -175,43 +190,37 @@ static void server_cb(int fd, void* data) {
 		priv->cb(buf, priv->arg);
 }
 
-SipcServer::SipcServer() : priv(0) { }
+SipcServer::SipcServer() { }
 
-SipcServer::~SipcServer() {
-	delete priv;
-}
+SipcServer::~SipcServer() { }
 
 bool SipcServer::request_name(const char* prefix) {
-	if(priv)
-		delete priv;
-   
-	char* sname = make_socket_filename(prefix);
-	if(!sname)
+	priv.reset();
+
+	std::string sname = make_socket_filename(prefix);
+
+	if(file_is_socket(sname.c_str()))
 		return false;
 
-	if(file_is_socket(sname)) {
-		free(sname);
-		return false;
-	}
-
-	priv = new SipcServerPrivate;
+	priv.reset(new SipcServerPrivate);
 	priv->path = sname;
-	priv->cb = 0;
-	priv->arg = 0;
 
 	struct sockaddr_un addr;
-	addr.sun_family = AF_UNIX;
-	strcpy(addr.sun_path, priv->path); /* TODO strncpy */
+	fill_address(addr, priv->path);
 	priv->fd = socket(PF_UNIX, SOCK_STREAM, 0);
+	if(priv->fd == -1)
+		return false;
 
 	if(bind(priv->fd, (struct sockaddr*)&addr, sizeof(addr)) == -1) {
+		close(priv->fd);
 		priv->fd = -1;
 		return false;
 	}
 
+	priv->bound = true;
 	::listen(priv->fd, 5);
 
-	listener_add_fd(priv->fd, server_cb, priv);
+	listener_add_fd(priv->fd, server_cb, priv.get());
 	return true;
 }
 
@@ -222,35 +231,29 @@ void SipcServer::callback(SipcCallback cb, void* data) {
 	priv->arg = data;
 }
 
-SipcClient::SipcClient() : priv(0) { }
+SipcClient::SipcClient() { }
 
-SipcClient::~SipcClient() {
-	delete priv;
-}
+SipcClient::~SipcClient() { }
 
 bool SipcClient::connect(const char* prefix) {
-	if(priv)
-		delete priv;
-   
-	char* sname = make_socket_filename(prefix);
-	if(!sname)
-		return false;
+	priv.reset();
+
+	std::string sname = make_socket_filename(prefix);
 
 	// file must exists
-	if(!file_is_socket(sname)) {
-		free(sname);
+	if(!file_is_socket(sname.c_str()))
 		return false;
-	}
 
-	priv = new SipcClientPrivate;
-	priv->path = sname;
+	priv.reset(new SipcClientPrivate);
 
 	struct sockaddr_un addr;
-	addr.sun_family = AF_UNIX;
-	strcpy(addr.sun_path, priv->path); // TODO strncpy
+	fill_address(addr, sname);
 	priv->fd = socket(PF_UNIX, SOCK_STREAM, 0);
+	if(priv->fd == -1)
+		return false;
 
 	if(::connect(priv->fd, (struct sockaddr*)&addr, sizeof(addr)) == -1) {
+		close(priv->fd);
 		priv->fd = -1;
 		return false;
 	}

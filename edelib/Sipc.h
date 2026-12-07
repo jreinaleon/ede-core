@@ -22,6 +22,7 @@
 #define __EDELIB_SIPC_H__
 
 #include "edelib-global.h"
+#include <memory>
 
 namespace edelib {
 
@@ -82,7 +83,7 @@ typedef void (*SipcCallback)(const char*, void*);
  */
 class EDELIB_API SipcServer {
 private:
-	SipcServerPrivate* priv;
+	std::unique_ptr<SipcServerPrivate> priv;
 	E_DISABLE_CLASS_COPY(SipcServer)
 public:
 	/**
@@ -132,7 +133,7 @@ public:
  */
 class EDELIB_API SipcClient {
 private:
-	SipcClientPrivate* priv;
+	std::unique_ptr<SipcClientPrivate> priv;
 	E_DISABLE_CLASS_COPY(SipcClient)
 public:
 	/**
