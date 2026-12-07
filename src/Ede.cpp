@@ -18,9 +18,11 @@
  * along with this library. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <FL/Fl_Window.H>
 #include <edelib/Ede.h>
 #include <edelib/Debug.h>
 #include <stdlib.h>
+#include <string.h>
 #include <syslog.h>
 #include <stdio.h>
 
@@ -57,6 +59,14 @@ static void syslog_logger(int t, const char *domain, const char *msg) {
 
 ApplicationBootstrap::ApplicationBootstrap(const char *name, const char *path) : flags(0) {
 	nls_support_init(name, path);
+
+	/*
+	 * Name the windows after the program (WM_CLASS, and the app_id under XWayland); otherwise
+	 * every EDE window is "FLTK", so window rules and taskbars cannot tell them apart
+	 */
+	const char *current = Fl_Window::default_xclass();
+	if(name && (!current || strcmp(current, "FLTK") == 0))
+		Fl_Window::default_xclass(name);
 
 	/* enable system logger if set */
 	if(getenv("EDE_SYSLOG_ENABLE"))

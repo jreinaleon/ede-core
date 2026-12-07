@@ -22,6 +22,7 @@
 #include <edelib/WindowUtils.h>
 
 #include <ctype.h>
+#include <string.h>
 #include <FL/Fl.H>
 #include <FL/Fl_Window.H>
 
@@ -291,24 +292,26 @@ void window_xid_create(Fl_Window* win, void (*before_map_func)(Fl_Window*), int 
 
 		// set the class property, which controls the icon used:
 		if(win->xclass()) {
+			/*
+			 * as FLTK 1.4 does it: the whole name and a capitalized copy ("ede-panel", "Ede-panel");
+			 * the FLTK 1.3 code cut it at the first punctuation, so every EDE window was "ede"
+			 */
 			char buffer[1024];
-			char *p; 
-			const char *q;
-			// truncate on any punctuation, because they break XResource lookup:
-			for(p = buffer, q = win->xclass(); isalnum(*q)||(*q&128); )
-				*p++ = *q++;
-			*p++ = 0;
-			// create the capitalized version:
-			q = buffer;
-			*p = toupper(*q++); 
+			const char *xclass = win->xclass();
+			int len = (int)strlen(xclass);
+			if(len > (int)sizeof(buffer) / 2 - 1)
+				len = (int)sizeof(buffer) / 2 - 1;
 
-			if(*p++ == 'X') 
-				*p++ = toupper(*q++);
+			memcpy(buffer, xclass, len);
+			buffer[len] = '\0';
+			memcpy(buffer + len + 1, xclass, len);
+			buffer[2 * len + 1] = '\0';
 
-			while((*p++ = *q++))
-				;
+			buffer[len + 1] = toupper(buffer[len + 1]);
+			if(buffer[len + 1] == 'X')
+				buffer[len + 2] = toupper(buffer[len + 2]);
 
-			XChangeProperty(fl_display, xp->xid, XA_WM_CLASS, XA_STRING, 8, 0, (unsigned char *)buffer, p-buffer-1);
+			XChangeProperty(fl_display, xp->xid, XA_WM_CLASS, XA_STRING, 8, 0, (unsigned char *)buffer, len * 2 + 2);
 		}
 
 		if(win->non_modal() && xp->next && !fl_disable_transient_for) {
