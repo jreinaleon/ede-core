@@ -108,8 +108,14 @@ static void build_signature(const EdbusData& data, std::string& sig) {
 	} else if(data.is_array()) {
 		EdbusList arr = data.to_array();
 
-		if(arr.size() < 1)
+		if(arr.size() < 1) {
+			/* an empty array can be described only when its element type was given */
+			if(arr.value_type() != EDBUS_TYPE_INVALID) {
+				sig += DBUS_TYPE_ARRAY_AS_STRING;
+				sig += from_edbusdata_type_to_dbus_type_string(arr.value_type());
+			}
 			return;
+		}
 
 		sig += DBUS_TYPE_ARRAY_AS_STRING;
 		EdbusList::const_iterator it = arr.begin();
@@ -310,9 +316,16 @@ static void to_dbus_iter_from_array(DBusMessageIter* parent_it, const EdbusData&
 	 */
 	EdbusList arr = data.to_array();
 
-	/* TODO: allow empty containers ??? */
-	if(arr.size() < 1)
+	if(arr.size() < 1) {
+		/* empty arrays can be sent when their element type is known (EdbusList::create_array(type)) */
+		if(arr.value_type() != EDBUS_TYPE_INVALID) {
+			DBusMessageIter sub;
+			dbus_message_iter_open_container(parent_it, DBUS_TYPE_ARRAY,
+											 from_edbusdata_type_to_dbus_type_string(arr.value_type()), &sub);
+			dbus_message_iter_close_container(parent_it, &sub);
+		}
 		return;
+	}
 
 	EdbusList::const_iterator it = arr.begin(), it_end = arr.end();
 

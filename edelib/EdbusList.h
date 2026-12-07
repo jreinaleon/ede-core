@@ -114,6 +114,8 @@ namespace edelib {
 class EDELIB_API EdbusList : public EdbusContainer<EdbusData> {
 private:
 	bool array_mode;
+	/* element type of an empty array, so it can still be sent; EDBUS_TYPE_INVALID if unknown */
+	EdbusDataType empty_type;
 	EdbusList();
 
 public:
@@ -200,6 +202,17 @@ public:
 	 * Explicitly create array. This function should be used to create arrays
 	 */
 	static EdbusList create_array(void) { return EdbusList(true); }
+
+	/**
+	 * Create an array whose elements will be of the given basic type. Use it when the array may
+	 * stay empty: D-Bus needs the element type even then (e.g. "as" for no strings), and an empty
+	 * array created without it cannot be sent.
+	 */
+	static EdbusList create_array(EdbusDataType element_type) {
+		EdbusList l(true);
+		l.empty_type = element_type;
+		return l;
+	}
 
 	/**
 	 * Explicitly create struct. This function should be used to create structs 

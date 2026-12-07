@@ -24,7 +24,7 @@
 
 namespace edelib {
 
-EdbusList::EdbusList(bool a) : array_mode(a) { }
+EdbusList::EdbusList(bool a) : array_mode(a), empty_type(EDBUS_TYPE_INVALID) { }
 
 void EdbusList::append(const EdbusData& val) {
 	if(array_mode && impl->lst.size() > 0) {
@@ -83,7 +83,9 @@ bool EdbusList::operator==(const EdbusList& other) const {
 }
 
 EdbusDataType EdbusList::value_type(void) {
-	E_ASSERT(size() > 0 && "Can't get key type on empty container");
+	/* an empty array knows its type only if it was created with one */
+	if(size() == 0)
+		return array_mode ? empty_type : EDBUS_TYPE_INVALID;
 
 	if(array_mode) {
 		EdbusList::const_iterator it = begin();
@@ -94,7 +96,9 @@ EdbusDataType EdbusList::value_type(void) {
 }
 
 bool EdbusList::value_type_is_container(void) {
-	E_ASSERT(size() > 0 && "Can't get value type on empty container");
+	/* only basic types can be given for empty arrays */
+	if(size() == 0)
+		return false;
 
 	if(array_mode) {
 		EdbusList::const_iterator it = begin();

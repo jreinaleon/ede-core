@@ -51,6 +51,9 @@ struct EdbusConnImpl {
 	DBusConnection* conn;
 	EdbusError*     err;
 
+	/* set when setup_filter() installed edbus_signal_filter(), which disconnect() removes */
+	bool            filter_added;
+
 	EdbusCallback   signal_cb;
 	void*           signal_cb_data;
 
@@ -136,10 +139,21 @@ static void dispatch_cb(void* d) {
 
 	/* E_DEBUG(E_STRLOC ": dispatch_cb()\n"); */
 
-	while(dbus_connection_dispatch(dc->conn) == DBUS_DISPATCH_DATA_REMAINS)
+	while(dc->conn && dbus_connection_dispatch(dc->conn) == DBUS_DISPATCH_DATA_REMAINS)
 		;
+}
 
-	Fl::remove_timeout(dispatch_cb);
+/*
+ * libdbus reports here when messages wait in its queue; that also happens without the socket
+ * becoming readable, e.g. for messages read during a blocking call, so dispatch them from the
+ * FLTK loop
+ */
+static void edbus_dispatch_status(DBusConnection*, DBusDispatchStatus status, void* d) {
+	if(status == DBUS_DISPATCH_DATA_REMAINS) {
+		/* this connection's dispatch only; without 'd' all connections were affected */
+		Fl::remove_timeout(dispatch_cb, d);
+		Fl::add_timeout(0.0, dispatch_cb, d);
+	}
 }
 
 static void read_watch_cb(int fd, void* d) { 
@@ -171,7 +185,7 @@ static void read_watch_cb(int fd, void* d) {
 	 * as it can (seems that 0.5 as timer value misses some data...).
 	 */
 	if(dbus_connection_dispatch(dc->conn) == DBUS_DISPATCH_DATA_REMAINS)
-		Fl::add_timeout(0.2, dispatch_cb, dc);
+		edbus_dispatch_status(dc->conn, DBUS_DISPATCH_DATA_REMAINS, dc);
 }
 
 static void write_watch_cb(int fd, void* d) { 
@@ -192,14 +206,12 @@ static void write_watch_cb(int fd, void* d) {
 	}
 }
 
+/* 'd' is the DBusTimeout itself, so a connection can have several */
 static void timeout_cb(void* d) {
-	/* E_DEBUG(E_STRLOC ": timeout_cb()\n"); */
+	DBusTimeout* timeout = (DBusTimeout*)d;
+	E_ASSERT(timeout != NULL);
 
-	EdbusConnImpl* dc = (EdbusConnImpl*)d;
-	E_ASSERT(dc != NULL);
-	E_ASSERT(dc->timeout != NULL);
-
-	dbus_timeout_handle(dc->timeout);
+	dbus_timeout_handle(timeout);
 }
 
 static dbus_bool_t edbus_add_watch(DBusWatch* watch, void* d) {
@@ -270,26 +282,29 @@ static void edbus_toggle_watch(DBusWatch* watch, void* data) {
 static dbus_bool_t edbus_add_timeout(DBusTimeout* timeout, void* data) {
 	E_ASSERT(timeout != NULL);
 
-	/* D-Bus interval sees in miliseconds, but FLTK see it in seconds */
-	int interval = dbus_timeout_get_interval(timeout);
+	if(!dbus_timeout_get_enabled(timeout))
+		return 1;
 
-	/* E_DEBUG(E_STRLOC ": added timeout to %i ms\n", interval); */
-	Fl::add_timeout(interval / 1000, timeout_cb, data);
+	/* D-Bus interval is in milliseconds, FLTK wants seconds (it was an integer division, so 0) */
+	double interval = dbus_timeout_get_interval(timeout) / 1000.0;
+
+	Fl::add_timeout(interval, timeout_cb, timeout);
 	return 1;
 }
 
 static void edbus_remove_timeout(DBusTimeout* timeout, void* data) {
 	E_ASSERT(timeout != NULL);
-	Fl::remove_timeout(timeout_cb);
+	Fl::remove_timeout(timeout_cb, timeout);
 }
 
 static void edbus_toggle_timeout(DBusTimeout* timeout, void* data) {
 	E_ASSERT(timeout != NULL);
 
+	/* the interval may have changed: always remove the old one first */
+	edbus_remove_timeout(timeout, data);
+
 	if(dbus_timeout_get_enabled(timeout))
 		edbus_add_timeout(timeout, data);
-	else
-		edbus_remove_timeout(timeout, data);
 }
 
 static void edbus_wakeup_main(void*) {
@@ -341,7 +356,10 @@ void EdbusConnection::setup_filter(void) {
 			E_WARNING(E_STRLOC ": Unable to get unique name\n");
 	}
 
-	dbus_connection_add_filter(dc->conn, edbus_signal_filter, dc, 0);
+	if(!dc->filter_added) {
+		dbus_connection_add_filter(dc->conn, edbus_signal_filter, dc, 0);
+		dc->filter_added = true;
+	}
 }
 
 bool EdbusConnection::connect(EdbusConnectionType ctype) {
@@ -358,6 +376,7 @@ bool EdbusConnection::connect(EdbusConnectionType ctype) {
 
 		dc->watch_list = NULL;
 		dc->timeout = NULL;
+		dc->filter_added = false;
 
 		dc->signal_matches = dc->method_matches = 0;
 	}
@@ -376,7 +395,13 @@ bool EdbusConnection::connect(EdbusConnectionType ctype) {
 			break;
 	}
 
-	dc->conn = dbus_bus_get(type, &err);
+	/*
+	 * A private connection for every EdbusConnection object: dbus_bus_get() returned the one
+	 * connection shared by the whole process, so two objects (e.g. a service and a temporary
+	 * object that sends a signal) installed their FLTK listeners and filters on the same socket,
+	 * and destroying one removed the other's listener and left its filter with a dangling pointer.
+	 */
+	dc->conn = dbus_bus_get_private(type, &err);
 
 	if(dbus_error_is_set(&err)) {
 		E_WARNING(E_STRLOC ": Connection error: %s\n", err.message);
@@ -395,9 +420,23 @@ void EdbusConnection::disconnect(void) {
 	E_RETURN_IF_FAIL(dc != NULL);
 	E_RETURN_IF_FAIL(dc->conn != NULL);
 
-	/* only non-shared connections are allowed to be closed */
-	if(dc->conn)
-		dbus_connection_unref(dc->conn);
+	/* unhook from FLTK while dc is still valid; libdbus calls the remove functions for us */
+	if(dc->watch_list) {
+		dbus_connection_set_dispatch_status_function(dc->conn, NULL, NULL, NULL);
+		dbus_connection_set_watch_functions(dc->conn, NULL, NULL, NULL, NULL, NULL);
+		dbus_connection_set_timeout_functions(dc->conn, NULL, NULL, NULL, NULL, NULL);
+		Fl::remove_timeout(dispatch_cb, dc);
+	}
+
+	/* libdbus aborts when asked to remove a filter that was never added */
+	if(dc->filter_added) {
+		dbus_connection_remove_filter(dc->conn, edbus_signal_filter, dc);
+		dc->filter_added = false;
+	}
+
+	/* the connection is private (see connect()), so it has to be closed before the last unref */
+	dbus_connection_close(dc->conn);
+	dbus_connection_unref(dc->conn);
 
 	dc->conn = NULL;
 
@@ -433,10 +472,7 @@ void EdbusConnection::disconnect(void) {
 		dc->watch_list = NULL;
 	}
 
-	if(dc->timeout) {
-		Fl::remove_timeout(timeout_cb);
-		dc->timeout = NULL;
-	}
+	dc->timeout = NULL;
 }
 
 bool EdbusConnection::connected(void) {
@@ -649,6 +685,10 @@ void EdbusConnection::setup_listener_with_fltk(void) {
 	dbus_connection_set_timeout_functions(dc->conn, edbus_add_timeout, edbus_remove_timeout, 
 			edbus_toggle_timeout, dc, 0);
 	dbus_connection_set_wakeup_main_function(dc->conn, edbus_wakeup_main, 0, 0);
+	dbus_connection_set_dispatch_status_function(dc->conn, edbus_dispatch_status, dc, 0);
+
+	/* anything already queued (e.g. NameAcquired after request_name()) */
+	edbus_dispatch_status(dc->conn, dbus_connection_get_dispatch_status(dc->conn), dc);
 }
 
 void EdbusConnection::setup_listener(void) {
