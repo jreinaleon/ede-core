@@ -207,6 +207,14 @@ static void to_dbus_iter_from_basic_type(DBusMessageIter* msg_it, const EdbusDat
 		return;
 	} 
 
+	/* object paths are basic types too; sending one used to hit the assertion below */
+	if(data.is_object_path()) {
+		EdbusObjectPath op = data.to_object_path();
+		const char* v = op.path();
+		dbus_message_iter_append_basic(msg_it, DBUS_TYPE_OBJECT_PATH, &v);
+		return;
+	}
+
 	E_ASSERT(0 && "Got type as basic but it isn't");
 }
 
