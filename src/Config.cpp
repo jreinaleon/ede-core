@@ -23,6 +23,9 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 
+#include <string>
+#include <vector>
+
 #include <edelib/Config.h>
 #include <edelib/TempFile.h>
 #include <edelib/Debug.h>
@@ -43,33 +46,36 @@
 namespace edelib {
 
 struct ConfigEntry {
-	char* key;
-	char* value;
-	unsigned int keylen;
-	unsigned int valuelen;
+	std::string  key;
+	std::string  value;
 	unsigned int hash;
+
+	ConfigEntry(const char* k, const char* v) : key(k), value(v), hash(str_hash(k)) {}
 };
+
+typedef std::list<ConfigEntry> EntryList;
+typedef std::list<ConfigEntry>::iterator EntryListIter;
 
 class ConfigSection {
 private:
 	friend class Config;
 
-	char*  sname;
-	size_t snamelen;
-	unsigned shash;
+	std::string sname;
+	unsigned    shash;
 
 	EntryList entry_list;
-
-	ConfigSection(const ConfigSection&);
-	ConfigSection& operator=(ConfigSection&);
 
 	void add_entry(const char* key, const char* value);
 	void remove_entry(const char* key);
 	ConfigEntry* find_entry(const char* key);
 
+	bool matches(const char* n, unsigned int h) const { return shash == h && sname == n; }
+
 public:
-	ConfigSection(const char* n);
-	~ConfigSection();
+	explicit ConfigSection(const char* n);
+
+	ConfigSection(const ConfigSection&) = delete;
+	ConfigSection& operator=(const ConfigSection&) = delete;
 };
 
 /*
@@ -186,26 +192,8 @@ static bool scan_keyvalues(char* line, char* key, char* val, int linesz, int key
 /*
  * ConfigSection methods
  */
-ConfigSection::ConfigSection(const char* n) {
+ConfigSection::ConfigSection(const char* n) : sname(n ? n : ""), shash(str_hash(sname.c_str())) {
 	E_ASSERT(n != NULL);
-
-	snamelen = strlen(n);
-	sname = strdup(n);
-	shash = str_hash(sname, snamelen);
-}
-
-ConfigSection::~ConfigSection() {
-	EntryListIter it = entry_list.begin();
-	ConfigEntry *e;
-	for (; it != entry_list.end(); ++it) {
-		e = *it;
-		free(e->key);
-		free(e->value);
-		delete e;
-		e = NULL;
-	}
-
-	free(sname);
 }
 
 /*
@@ -218,25 +206,10 @@ void ConfigSection::add_entry(const char* key, const char* value) {
 	E_ASSERT(value != NULL);
 
 	ConfigEntry* e = find_entry(key);
-	if (!e) {
-		e = new ConfigEntry;
-		e->keylen   = strlen(key);
-		e->valuelen = strlen(value);
-		e->key      = strdup(key);
-		e->value    = strdup(value);
-		e->hash     = str_hash(e->key, e->keylen);
-
-		E_ASSERT(e->key != NULL);
-		E_ASSERT(e->value != NULL);
-
-		entry_list.push_back(e);
-	} else {
-		free(e->value);
-		e->valuelen = strlen(value);
-		e->value    = strdup(value);
-
-		E_ASSERT(e->value != NULL);
-	}
+	if (!e)
+		entry_list.emplace_back(key, value);
+	else
+		e->value = value;
 }
 
 void ConfigSection::remove_entry(const char* key) {
@@ -245,10 +218,12 @@ void ConfigSection::remove_entry(const char* key) {
 	unsigned int hh = str_hash(key);
 	EntryListIter it = entry_list.begin();
 
-	for(; it != entry_list.end(); ++it) {
-		ConfigEntry* e = *it;
-		if(hh == e->hash && strncmp(e->key, key, e->keylen) == 0)
-			entry_list.erase(it);
+	/* erase() returns the next element, so the loop never touches an invalidated iterator */
+	while(it != entry_list.end()) {
+		if(hh == it->hash && it->key == key)
+			it = entry_list.erase(it);
+		else
+			++it;
 	}
 }
 
@@ -259,15 +234,18 @@ ConfigEntry* ConfigSection::find_entry(const char* key) {
 	EntryListIter it = entry_list.begin(), it_end = entry_list.end();
 
 	for (; it != it_end; ++it) {
-		ConfigEntry* e = *it;
-		if (hh == e->hash && strncmp(e->key, key, e->keylen) == 0)
-			return e;
+		if (hh == it->hash && it->key == key)
+			return &(*it);
 	}
 	return NULL;
 }
 
 /* Config methods */
 Config::Config() : errcode(0), linenum(0), sectnum(0), cached(0) {}
+
+Config::~Config() {
+	clear();
+}
 
 bool Config::load(const char* fname) {
 	E_ASSERT(fname != NULL);
@@ -296,8 +274,7 @@ bool Config::load(const char* fname) {
 	char* buf = new char[buflen];
 
 	// use the same size as for line
-	int valbuflen = buflen;
-	char* valbuf = new char[valbuflen];
+	std::vector<char> valbuf(buflen);
 
 	char *bufp;
 	ConfigSection* tsect = NULL;
@@ -322,12 +299,7 @@ bool Config::load(const char* fname) {
 				break;
 			} else {
 				// first check if section exists, or create if not
-				tsect = find_section(section);
-				if (!tsect) {
-					++sectnum;
-					tsect = new ConfigSection(section);
-					section_list.push_back(tsect);
-				}
+				tsect = add_section(section);
 			}
 		}
 		// data part
@@ -345,26 +317,22 @@ bool Config::load(const char* fname) {
 			 * buflen - EKEY_MAX - '=' - <spaces>, but that would complicate thing,
 			 * also more size does not hurts :P)
 			 */
-			if(valbuflen < buflen) {
-				valbuflen = buflen;
-				delete [] valbuf;
-				valbuf = new char[valbuflen];
-			}
+			if((int)valbuf.size() < buflen)
+				valbuf.resize(buflen);
 
-			if (!scan_keyvalues(bufp, keybuf, valbuf, buflen, EKEY_MAX, valbuflen)) {
+			if (!scan_keyvalues(bufp, keybuf, valbuf.data(), buflen, EKEY_MAX, (int)valbuf.size())) {
 				errcode = CONF_ERR_BAD;
 				status = false;
 				break;
 			}
 
 			E_ASSERT(tsect != NULL && "Entry without a section ?!");
-			tsect->add_entry(keybuf, valbuf);
+			tsect->add_entry(keybuf, valbuf.data());
 		}
 	}
 
 	fclose(f);
 	delete [] buf;
-	delete [] valbuf;
 
 	return status;
 }
@@ -389,10 +357,10 @@ bool Config::save(const char* fname) {
 	EntryListIter eit;
 
 	for (; sit != sit_end; ++sit, --sz) {
-		fprintf(f, "[%s]\n", (*sit)->sname);
+		fprintf(f, "[%s]\n", sit->sname.c_str());
 
-		for (eit = (*sit)->entry_list.begin(); eit != (*sit)->entry_list.end(); ++eit)
-			fprintf(f, "%s=%s\n", (*eit)->key, (*eit)->value);
+		for (eit = sit->entry_list.begin(); eit != sit->entry_list.end(); ++eit)
+			fprintf(f, "%s=%s\n", eit->key.c_str(), eit->value.c_str());
 
 		/* prevent unneeded newline at the end of file */
 		if(sz != 1)
@@ -424,8 +392,8 @@ ConfigSection* Config::add_section(const char* section) {
 	ConfigSection* sc = find_section(section);
 	if (!sc) {
 		++sectnum;
-		sc = new ConfigSection(section);
-		section_list.push_back(sc);
+		section_list.emplace_back(section);
+		sc = &section_list.back();
 	}
 	return sc;
 }
@@ -440,25 +408,20 @@ ConfigSection* Config::find_section(const char* section) {
 	unsigned int hh = str_hash(section);
 
 	// check if we have cached section
-	if (cached && cached->shash == hh && (strncmp(cached->sname, section, cached->snamelen) == 0))
+	if (cached && cached->matches(section, hh))
 		return cached;
 
 	SectionListIter it = section_list.begin(), it_end = section_list.end();
-	ConfigSection *cs;
 	for (; it != it_end; ++it) {
-		cs = *it;
-		if (cs->shash == hh && (strncmp(cs->sname, section, cs->snamelen) == 0)) {
-			cached = cs;
-			return cs;
+		if (it->matches(section, hh)) {
+			cached = &(*it);
+			return cached;
 		}
 	}
 	return NULL;
 }
 
 void Config::clear(void) {
-	SectionListIter it = section_list.begin(), it_end = section_list.end();
-	for (; it != it_end; ++it)
-		delete *it;
 	section_list.clear();
 
 	errcode = 0;
@@ -528,7 +491,7 @@ if(!ce) {\
 	ret = dflt; \
 	return false; \
 }\
-char* value = ce->value
+const char* value = ce->value.c_str()
 
 bool Config::get(const char* section, const char* key, int& ret, int deflt) {
 	GET_VALUE(section, key, ret, deflt);
@@ -539,16 +502,14 @@ bool Config::get(const char* section, const char* key, int& ret, int deflt) {
 bool Config::get(const char* section, const char* key, bool& ret, bool deflt) {
 	GET_VALUE(section, key, ret, deflt);
 
-	str_tolower((unsigned char*)value);
-	int len = strlen(value);
+	/* lowercase a copy, so the stored value (and a later save()) keeps its original case */
+	std::string v(value);
+	for(char& c : v)
+		c = (char)tolower((unsigned char)c);
 
-	if (len == 4 && (strncmp(value, "true", 4) == 0))
+	if (v == "true" || v == "1")
 		ret = true;
-	else if (len == 5 && (strncmp(value, "false", 5) == 0))
-		ret = false;
-	else if (len == 1 && (strncmp(value, "1", 1) == 0))
-		ret = true;
-	else if (len == 1 && (strncmp(value, "0", 1) == 0))
+	else if (v == "false" || v == "0")
 		ret = false;
 	else
 		ret = deflt;
@@ -594,11 +555,10 @@ bool Config::get(const char* section, const char* key, char* ret, unsigned int s
 		errcode = CONF_ERR_KEY;
 		return false;
 	}
-	char* value = ce->value;
-	strncpy(ret, value, size);
+	strncpy(ret, ce->value.c_str(), size);
 
 	// again, strncpy does not terminate string if size is less that actual
-	if(ce->valuelen > size)
+	if(ce->value.size() >= size)
 		ret[size-1] = '\0';
 
 	return true;
@@ -645,18 +605,11 @@ bool Config::get_localized(const char* section, const char* key, char* ret, unsi
 		 */
 		char delim[] = {'.', '@', '_'};
 		char* p;
-		char* code;
 		for (int i = 0; i < 3; i++) {
 			p = strchr(lang, delim[i]);
 			if (p != NULL) {
-				int sz = p - lang;
-				code = new char[sz+1];
-				strncpy(code, lang, sz);
-				// damint strncpy does not add this
-				code[sz] = '\0';
-
-				snprintf(key_buf, sizeof(key_buf), "%s[%s]", key, code);
-				delete [] code;
+				std::string code(lang, p - lang);
+				snprintf(key_buf, sizeof(key_buf), "%s[%s]", key, code.c_str());
 
 				ce = cs->find_entry(key_buf);
 				if (ce) {
@@ -668,8 +621,7 @@ bool Config::get_localized(const char* section, const char* key, char* ret, unsi
 	}
 
 	if (found) {
-		char* value = ce->value;
-		strncpy(ret, value, size);
+		strncpy(ret, ce->value.c_str(), size);
 		ret[size-1] = '\0';
 		return true;
 	} else
@@ -692,14 +644,10 @@ bool Config::get_allocated(const char* section, const char* key, char** ret, uns
 		return false;
 	}
 
-	char* value = ce->value;
-	retsize = ce->valuelen;
+	retsize = ce->value.size();
 
 	*ret = new char[retsize + 1];
-	strncpy(*ret, value, retsize);
-	// terminate, since ce->valuelen does not contain terminating char
-	char* p = *ret;
-	p[retsize] = '\0';
+	memcpy(*ret, ce->value.c_str(), retsize + 1);
 
 	return true;
 }

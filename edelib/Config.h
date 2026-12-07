@@ -44,14 +44,11 @@ enum ConfigErrors {
 
 class Config;
 class ConfigSection;
-struct ConfigEntry;
 
 #ifndef SKIP_DOCS
-typedef std::list<ConfigEntry*> EntryList;
-typedef std::list<ConfigEntry*>::iterator EntryListIter;
-
-typedef std::list<ConfigSection*> SectionList;
-typedef std::list<ConfigSection*>::iterator SectionListIter;
+/* sections are owned by value; ConfigSection is complete only in Config.cpp */
+typedef std::list<ConfigSection> SectionList;
+typedef std::list<ConfigSection>::iterator SectionListIter;
 #endif
 
 /**
@@ -129,7 +126,7 @@ public:
 	Config();
 	
 	/** Destructor */
-	~Config() { clear(); }
+	~Config();
 
 	/**
 	 * Load file. Config's internal content will be cleared.

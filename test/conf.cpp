@@ -279,3 +279,48 @@ UT_FUNC(ConfigGetlineTest2, "Test allocated config_getline")
 	fclose(f);
 	delete [] buff;
 }
+
+UT_FUNC(ConfigTestKeepValues, "Test Config keeps values and keys exact")
+{
+	Config c;
+	c.set("Sect", "Flag", "True");
+	c.set("Sect", "Name", "short");
+	c.set("Sect", "Name2", "other");
+
+	/* reading a bool must not lowercase the stored value */
+	bool b = false;
+	UT_VERIFY( c.get("Sect", "Flag", b, false) == true );
+	UT_VERIFY( b == true );
+
+	char buf[16];
+	UT_VERIFY( c.get("Sect", "Flag", buf, sizeof(buf)) == true );
+	UT_VERIFY( STR_EQUAL(buf, "True") );
+
+	/* keys are compared exactly, not by prefix */
+	UT_VERIFY( c.get("Sect", "Name", buf, sizeof(buf)) == true );
+	UT_VERIFY( STR_EQUAL(buf, "short") );
+	UT_VERIFY( c.key_exist("Sect", "Nam") == false );
+	UT_VERIFY( c.exist("Sec") == false );
+
+	/* a value exactly as long as the buffer is still terminated */
+	char tiny[5];
+	UT_VERIFY( c.get("Sect", "Name", tiny, sizeof(tiny)) == true );
+	UT_VERIFY( STR_EQUAL(tiny, "shor") );
+
+	/* updating a key replaces its value */
+	c.set("Sect", "Name", "longer value");
+	UT_VERIFY( c.get("Sect", "Name", buf, sizeof(buf)) == true );
+	UT_VERIFY( STR_EQUAL(buf, "longer value") );
+
+	unsigned int sz;
+	char* alloc = NULL;
+	UT_VERIFY( c.get_allocated("Sect", "Name2", &alloc, sz) == true );
+	UT_VERIFY( sz == 5 );
+	UT_VERIFY( STR_EQUAL(alloc, "other") );
+	delete [] alloc;
+
+	UT_VERIFY( c.num_sections() == 1 );
+	c.clear();
+	UT_VERIFY( c.num_sections() == 0 );
+	UT_VERIFY( c.exist("Sect") == false );
+}
