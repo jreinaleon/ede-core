@@ -85,8 +85,9 @@ class EDELIB_API IconLoader {
 private:
 	static IconLoader* pinstance;
 
-	std::list<IconLoaderItem*> items;
-	IconTheme*            curr_theme;
+	/* items by value; IconLoaderItem is complete only in IconLoader.cpp */
+	std::list<IconLoaderItem> items;
+	IconTheme                 curr_theme;
 
 	IconLoader();
 	~IconLoader();
@@ -102,7 +103,7 @@ public:
 	void load_theme(const char* name);
 	void reload_icons(void);
 	void repoll_icons(void);
-	const IconTheme* current_theme(void) const { return curr_theme; }
+	const IconTheme* current_theme(void) const { return &curr_theme; }
 
 	static IconLoader* instance();
 #endif

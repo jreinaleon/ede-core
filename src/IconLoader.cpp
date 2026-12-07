@@ -51,15 +51,15 @@ struct IconLoaderItem {
 	Fl_Widget*  widget;
 };
 
-typedef std::list<IconLoaderItem*>           Items;
-typedef std::list<IconLoaderItem*>::iterator ItemsIter;
+typedef std::list<IconLoaderItem>           Items;
+typedef std::list<IconLoaderItem>::iterator ItemsIter;
 
 static IconLoaderItem* find_item(Items& items, const char* icon_name, IconSizes sz) {
 	ItemsIter it = items.begin(), it_end = items.end();
 
 	for(; it != it_end; ++it) {
-		if((*it)->name == icon_name && (*it)->size == sz)
-			return (*it);
+		if(it->name == icon_name && it->size == sz)
+			return &(*it);
 	}
 
 	return NULL;
@@ -75,7 +75,8 @@ static IconLoaderItem* get_or_create_item(Items& items,
 {
 	IconLoaderItem* item = find_item(items, name, sz);
 	if(!item) {
-		item = new IconLoaderItem;
+		items.emplace_back();
+		item = &items.back();
 		item->name = name;
 		item->path = theme->find_icon(name, sz, ctx);
 		item->size = sz;
@@ -86,39 +87,29 @@ static IconLoaderItem* get_or_create_item(Items& items,
 		/* see if we are going to look scaled version */
 		if(scale_icon)
 			item->size_wh = (int)sz;
-
-		/* register it */
-		items.push_back(item);
 	}
 
 	return item;
 }
 
-IconLoader::IconLoader() { 
-	curr_theme = new IconTheme;
+IconLoader::IconLoader() {
 }
 
-IconLoader::~IconLoader() { 
-	clear_items();
-	delete curr_theme;
+IconLoader::~IconLoader() {
 }
 
 void IconLoader::clear_items(void) {
-	ItemsIter it = items.begin(), it_end = items.end();
-
-	for(; it != it_end; ++it)
-		delete *it;
 	items.clear();
 }
 
 void IconLoader::load_theme(const char* name) {
-	curr_theme->load(name);
+	curr_theme.load(name);
 }
 
 const char* IconLoader::get_icon_path(const char* name, IconSizes sz, IconContext ctx) {
 	IconLoaderItem* item;
 	
-	item = get_or_create_item(items, name, sz, ctx, curr_theme, NULL, false);
+	item = get_or_create_item(items, name, sz, ctx, &curr_theme, NULL, false);
 	return item->path.c_str();
 }
 
@@ -173,13 +164,13 @@ bool IconLoader::set_icon(const char* name,
 	
 	/* then go inside icon theme */
 	if(!img) {
-		item = get_or_create_item(items, name, sz, ctx, curr_theme, widget, true);
+		item = get_or_create_item(items, name, sz, ctx, &curr_theme, widget, true);
 		img = Fl_Shared_Image::get(item->path.c_str(), sz_wh, sz_wh);
 	}
 
 	/* no image, try fallback then */
 	if(!img && fallback_icon) {
-		item = get_or_create_item(items, fallback_icon, sz, ctx, curr_theme, widget, true);
+		item = get_or_create_item(items, fallback_icon, sz, ctx, &curr_theme, widget, true);
 		img = Fl_Shared_Image::get(item->path.c_str(), sz_wh, sz_wh);
 	}
 
@@ -203,7 +194,7 @@ void IconLoader::reload_icons(void) {
 
 	/* iterate over the list and update each icon name with the new path */
 	for(; it != it_end; ++it) {
-		item = *it;
+		item = &(*it);
 
 		/* remove previous icon from Fl_Shared_Image cache */
 		if(!item->path.empty()) {
@@ -215,7 +206,7 @@ void IconLoader::reload_icons(void) {
 			}
 		}
 
-		item->path = curr_theme->find_icon(item->name.c_str(), item->size, item->context);
+		item->path = curr_theme.find_icon(item->name.c_str(), item->size, item->context);
 		++reloaded;
 
 		/* 
@@ -242,7 +233,7 @@ void IconLoader::repoll_icons(void) {
 	ItemsIter it = items.begin(), it_end = items.end();
 
 	while(it != it_end) {
-		item = *it;
+		item = &(*it);
 
 		/* 
 		 * when widget get's destroyed, it's image goes too; this is good since we can
@@ -251,9 +242,10 @@ void IconLoader::repoll_icons(void) {
 		img = Fl_Shared_Image::find(item->path.c_str(), item->size_wh, item->size_wh);
 		if(!img) {
 			/* if not exists, then it was deleted; remove it from our list then */
-			delete item;
 			it = items.erase(it);
 		} else {
+			/* find() took a reference; give it back or the image is never freed */
+			img->release();
 			++it;
 		}
 	}
