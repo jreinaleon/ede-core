@@ -66,9 +66,12 @@ static char** cmd_split(const char* cmd, int* count) {
 		return NULL;
 
 	for(char* p = strtok(c, " "); p; p = strtok(NULL, " ")) {
-		if(i >= sz) {
+		/* keep room for the terminating NULL: with exactly 'sz' words it was written past the end */
+		if(i + 1 >= sz) {
+			char** tmp = (char**)realloc(arr, sizeof(char*) * sz * 2);
+			if(!tmp) break;
+			arr = tmp;
 			sz *= 2;
-			arr = (char**)realloc(arr, sizeof(char*) * sz);
 		}
 		arr[i++] = strdup(p);
 	}

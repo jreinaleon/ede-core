@@ -48,3 +48,11 @@ UT_FUNC(RunAsync, "Test run_async()")
 
 	UT_VERIFY( run_async("./ede.conf") == RUN_NO_ACCESS );
 }
+
+UT_FUNC(RunTestArgs, "Test run_sync with many arguments")
+{
+	/* 10 and 20 words: the argument array has to grow and still keep room for the final NULL */
+	UT_VERIFY( run_sync("/bin/true 1 2 3 4 5 6 7 8 9") == 0 );
+	UT_VERIFY( run_sync("/bin/true 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19") == 0 );
+	UT_VERIFY( run_sync("/bin/false 1 2 3 4 5 6 7 8 9") != 0 );
+}
