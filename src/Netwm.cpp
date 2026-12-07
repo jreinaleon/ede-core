@@ -368,9 +368,10 @@ int netwm_workspace_get_names(char**& names) {
 								_XA_NET_DESKTOP_NAMES, 0L, 0x7fffffff, False, _XA_UTF8_STRING , &real, &format, &n, &extra,
 								(unsigned char**)&prop);
 
+	int got = 0;
+
 	if(status == Success && prop) {
-		char *content = (char *)prop;
-		int  len;
+		const char *content = (const char *)prop, *end = content + n;
 
 		/*
 		 * using 'new' operator for array allocation will remove valgrind's warning
@@ -378,18 +379,23 @@ int netwm_workspace_get_names(char**& names) {
 		 */
 		names = new char*[wc + 1];
 
-		for(int i = 0; i < wc; i++) {
-			len = strlen(content);
-			names[i] = strdup(content);
+		/*
+		 * the property holds 'n' bytes of '\0'-separated names and may name fewer workspaces
+		 * than there are (or end without a final '\0'); never read past it
+		 */
+		while(got < wc && content < end) {
+			size_t len = strnlen(content, end - content);
+			names[got++] = strndup(content, len);
 			content += len + 1;
 		}
 
 		/* mark end of array */
-		names[wc] = 0;
+		names[got] = 0;
 		XFree(prop);
 	}
 
-	return wc;
+	/* the number of names in the array, which can be less than the number of workspaces */
+	return got;
 }
 
 void netwm_workspace_free_names(char **names) {
