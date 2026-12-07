@@ -29,7 +29,16 @@ To build edelib, do:
 
  3. Optionally, run the tests (they are built unless EDELIB_BUILD_TESTS is OFF):
 
-      build/test/run_tests
+      ctest --test-dir build --output-on-failure
+
+    To check memory errors, leaks and undefined behaviour as the continuous integration does,
+    configure a separate build with sanitizers and run the tests there:
+
+      cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug \
+        -DCMAKE_C_FLAGS="-fsanitize=address,undefined" \
+        -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined" \
+        -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      cmake --build build-asan && ctest --test-dir build-asan --output-on-failure
 
  4. Install the library and the needed files:
 
