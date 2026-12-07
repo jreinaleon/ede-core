@@ -4751,6 +4751,13 @@ void scheme_deinit(scheme *sc) {
     typeflag(sc->loadport) = T_ATOM;
   }
   sc->loadport=sc->NIL;
+  /*
+   * edelib: drop the 'recent allocations' list and the nested C call stack too, or the final gc
+   * still marks everything they reach (usually the whole global environment) and every symbol
+   * and string stays allocated after deinit
+   */
+  car(sc->sink)=sc->NIL;
+  sc->c_nest=sc->NIL;
   sc->gc_verbose=0;
   gc(sc,sc->NIL,sc->NIL);
 

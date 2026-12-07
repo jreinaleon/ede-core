@@ -48,10 +48,9 @@ jobs:
         run: cmake --build build
 
       - name: Test
-        # The known leaks come from the bundled TinyScheme (see plan point 1.2),
-        # so leak detection stays off until they are fixed; other ASan errors fail the job.
+        # Leak detection is on: any leak, memory error or undefined behaviour fails the job.
         env:
-          ASAN_OPTIONS: detect_leaks=0:abort_on_error=1
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: ctest --test-dir build --output-on-failure
 
