@@ -100,7 +100,7 @@ static std::string locate_resource(const char* name, ResourceType r, bool is_con
 	return ret;
 }
 
-Resource::Resource() : sys_conf(NULL), user_conf(NULL) {
+Resource::Resource() {
 }
 
 Resource::~Resource() {
@@ -127,24 +127,20 @@ bool Resource::load(const char* domain, const char* prefix) {
 
 	/* check first in system directories */
 	if(locate_resource_sys(file.c_str(), path, true)) {
-		sys_conf = new Config;
+		sys_conf.reset(new Config);
 
-		if(!sys_conf->load(path.c_str())) {
-			delete sys_conf;
-			sys_conf = NULL;
-		}
+		if(!sys_conf->load(path.c_str()))
+			sys_conf.reset();
 	}
 
 	path.clear();
 
 	/* now go to user directory */
 	if(locate_resource_user(file.c_str(), path, true)) {
-		user_conf = new Config;
+		user_conf.reset(new Config);
 
-		if(!user_conf->load(path.c_str())) {
-			delete user_conf;
-			user_conf = NULL;
-		}
+		if(!user_conf->load(path.c_str()))
+			user_conf.reset();
 	}
 
 	return (sys_conf != NULL || user_conf != NULL);
@@ -187,11 +183,8 @@ bool Resource::save(const char* domain, const char* prefix) {
 }
 
 void Resource::clear(void) {
-	delete sys_conf;
-	sys_conf = NULL;
-
-	delete user_conf;
-	user_conf = NULL;
+	sys_conf.reset();
+	user_conf.reset();
 }
 
 #define FETCH_STR_RESOURCE(section, key, ret, size, rt, get_func)         \
@@ -299,7 +292,7 @@ bool Resource::get(const char* section, const char* key, char& ret, char dfl, Re
 #define STORE_RESOURCE(section, key, val, store_func) \
 do {                                                  \
 	if(!user_conf)                                    \
-		user_conf = new Config;                       \
+		user_conf.reset(new Config);                  \
 	user_conf->store_func(section, key, val);         \
 } while(0)
 

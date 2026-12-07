@@ -24,6 +24,7 @@
 #include "edelib-global.h"
 #include <string.h>
 #include <string>
+#include <memory>
 
 namespace edelib {
 
@@ -144,8 +145,8 @@ class Config;
  */
 class EDELIB_API Resource {
 private:
-	Config* sys_conf;
-	Config* user_conf;
+	std::unique_ptr<Config> sys_conf;
+	std::unique_ptr<Config> user_conf;
 
 	E_DISABLE_CLASS_COPY(Resource)
 public:
