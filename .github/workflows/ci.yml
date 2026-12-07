@@ -1,0 +1,60 @@
+# Build edelib and run its test suite on Debian 13 (the distribution of the development VM),
+# once normally and once with AddressSanitizer and UndefinedBehaviorSanitizer (plan point 9.2).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: release
+            build_type: Release
+            flags: ""
+          - name: sanitizers
+            build_type: Debug
+            flags: "-fsanitize=address,undefined -fno-omit-frame-pointer"
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config git ca-certificates \
+            libfltk1.4-dev libdbus-1-dev libpcre2-dev \
+            libx11-dev libxext-dev libxfixes-dev libxft-dev libxinerama-dev \
+            libxcursor-dev libxrender-dev libxpm-dev \
+            libfontconfig1-dev libjpeg-dev libpng-dev zlib1g-dev
+
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCMAKE_C_FLAGS="${{ matrix.flags }}" \
+            -DCMAKE_CXX_FLAGS="${{ matrix.flags }}" \
+            -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.flags }}" \
+            -DCMAKE_INSTALL_PREFIX=/tmp/edelib-prefix
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        # The known leaks come from the bundled TinyScheme (see plan point 1.2),
+        # so leak detection stays off until they are fixed; other ASan errors fail the job.
+        env:
+          ASAN_OPTIONS: detect_leaks=0:abort_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Install
+        if: matrix.name == 'release'
+        run: cmake --install build
