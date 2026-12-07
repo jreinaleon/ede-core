@@ -20,6 +20,7 @@
 
 #include <string.h>
 #include <stdlib.h>
+#include <memory>
 #include <FL/Fl.H>
 #include <FL/Fl_Window.H>
 #include <FL/x.H>
@@ -45,24 +46,10 @@ extern int FL_NORMAL_SIZE;
 
 namespace edelib {
 
-#define STORAGE_STR_SET(item, str) \
-do {                               \
-	if(item) free(item);           \
-	item = strdup(str);            \
-} while(0)
-
 struct ThemeLoader_P {
-	Theme           *curr_theme;
-	XSettingsClient *xs;
-	ColorDb         *color_db;
-
-	ThemeLoader_P() : curr_theme(NULL), xs(NULL),  color_db(NULL) { }
-
-	~ThemeLoader_P() {
-		delete curr_theme;
-		delete xs;
-		delete color_db;
-	}
+	std::unique_ptr<Theme>           curr_theme;
+	std::unique_ptr<XSettingsClient> xs;
+	std::unique_ptr<ColorDb>         color_db;
 };
 
 /* if color starts with '#', assume it it html color; otherwise it is from ColorDb database */
@@ -138,15 +125,15 @@ void ThemeLoader::apply_common_gui_elements(void) {
 	char          buf[128];
 	unsigned char r, g, b;
 
-	Theme *t = priv->curr_theme;
+	Theme *t = priv->curr_theme.get();
 
 	/* load it only if wasn't loaded */
 	if(!priv->color_db) {
-		priv->color_db = new ColorDb;
+		priv->color_db.reset(new ColorDb);
 		priv->color_db->load();
 	}
 
-	ColorDb *cb = priv->color_db;
+	ColorDb *cb = priv->color_db.get();
 
 	if(t->get_item("ede", "scheme", buf, sizeof(buf)))
 		Fl::scheme(buf);
@@ -215,9 +202,9 @@ bool ThemeLoader::load_with_path(const char *path) {
 
 	/* initialize Theme on demand */
 	if(!priv->curr_theme)
-		priv->curr_theme = new Theme;
+		priv->curr_theme.reset(new Theme);
 
-	Theme *t = priv->curr_theme;
+	Theme *t = priv->curr_theme.get();
 
 	/* unload current theme */
 	if(t->loaded()) 
@@ -238,27 +225,24 @@ bool ThemeLoader::load_xsettings(void) {
 	/* do not load it if already loaded */
 	E_RETURN_VAL_IF_FAIL(priv->xs == NULL, true);
 
-	XSettingsClient *x = new XSettingsClient();
+	std::unique_ptr<XSettingsClient> x(new XSettingsClient());
 
-	if(!x->init(fl_display, fl_screen, xsettings_cb)) {
-		delete x;
-		x = NULL;
-	}
+	if(x->init(fl_display, fl_screen, xsettings_cb))
+		priv->xs = std::move(x);
 
-	priv->xs = x;
 	return (priv->xs != NULL);
 }
 
 Theme *ThemeLoader::theme(void) {
 	E_RETURN_VAL_IF_FAIL(priv, NULL);
 	E_RETURN_VAL_IF_FAIL(priv->curr_theme, NULL);
-	return priv->curr_theme;
+	return priv->curr_theme.get();
 }
 
 XSettingsClient *ThemeLoader::xsettings(void) {
 	E_RETURN_VAL_IF_FAIL(priv, NULL);
 	E_RETURN_VAL_IF_FAIL(priv->xs, NULL);
-	return priv->xs;
+	return priv->xs.get();
 }
 
 E_CLASS_GLOBAL_EXPLICIT_IMPLEMENT(ThemeLoader)
