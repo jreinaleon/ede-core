@@ -68,7 +68,8 @@ static void set_titlebar_icon(Fl_Window* ww) {
 	/* it can be safely casted to our Window class */
 	Window* win = (Window*)ww;
 
-	if(!win->window_icon())
+	/* Wayland has no per-window icon; the compositor takes it from the .desktop file of the app_id */
+	if(!fl_display || !win->window_icon())
 		return;
 
 	Pixmap pix, mask;
