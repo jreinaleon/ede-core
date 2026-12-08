@@ -35,10 +35,17 @@
 
 #include <FL/Fl.H>
 #include <FL/Fl_Menu_Window.H>
+#include <FL/Fl_Menu_Button.H>
+#include <FL/Fl_Menu_Item.H>
+#include <FL/Fl_Multi_Label.H>
 #include <FL/fl_draw.H>
+#include <FL/platform.H>
 
 #include <edelib/MenuBase.h>
 #include <edelib/MenuTooltip.h>
+
+#include <vector>
+#include <deque>
 
 #ifdef __APPLE__
 # include <Carbon/Carbon.h>
@@ -840,6 +847,121 @@ int menuwindow::early_hide_handle(int e) {
   return Fl_Window::handle(e);
 }
 
+/*
+ * Wayland: menus must be xdg_popup surfaces attached to their parent window, which
+ * only FLTK's own menu code knows how to create (this file is a copy of the FLTK 1.3
+ * one). So under Wayland the edelib menu is converted to Fl_Menu_Item's (icons kept
+ * with Fl_Multi_Label; per-item tooltips are not shown) and FLTK shows it.
+ */
+namespace {
+
+struct FltkMenu {
+	std::vector<Fl_Menu_Item>         items;
+	std::vector<const MenuItem*>      origin;  /* edelib item for each entry */
+	std::deque<Fl_Multi_Label>        labels;  /* stable addresses */
+
+	/* converts one menu level; returns the terminating item of that level */
+	const MenuItem *convert(const MenuItem *m) {
+		for(; m && m->text; m++) {
+			Fl_Menu_Item it;
+			memset(&it, 0, sizeof(it));
+			it.text        = m->text;
+			it.shortcut_   = m->shortcut_;
+			it.flags       = m->flags & ~FL_SUBMENU_POINTER;
+			it.labeltype_  = m->labeltype_;
+			it.labelfont_  = m->labelfont_;
+			it.labelsize_  = m->labelsize_;
+			it.labelcolor_ = m->labelcolor_;
+			if(m->flags & (FL_SUBMENU | FL_SUBMENU_POINTER)) it.flags |= FL_SUBMENU;
+
+			if(m->image_ && m->text && (m->labeltype_ == FL_NORMAL_LABEL)) {
+				/* FLTK registers the image label type the first time Fl_Image::label() runs */
+				static bool image_type_registered = false;
+				if(!image_type_registered) {
+					Fl_Menu_Item scratch;
+					memset(&scratch, 0, sizeof(scratch));
+					m->image_->label(&scratch);
+					image_type_registered = true;
+				}
+
+				labels.emplace_back();
+				Fl_Multi_Label &ml = labels.back();
+				ml.labela = (const char*)m->image_;
+				ml.typea  = _FL_IMAGE_LABEL;
+				ml.labelb = m->text;
+				ml.typeb  = FL_NORMAL_LABEL;
+				ml.label(&it);
+			}
+
+			items.push_back(it);
+			origin.push_back(m);
+
+			if(m->flags & FL_SUBMENU_POINTER) {
+				convert((const MenuItem*)m->user_data_);
+				terminate();
+			} else if(m->flags & FL_SUBMENU) {
+				m = convert(m + 1);
+				terminate();
+			}
+		}
+		return m;
+	}
+
+	void terminate(void) {
+		Fl_Menu_Item end;
+		memset(&end, 0, sizeof(end));
+		items.push_back(end);
+		origin.push_back(NULL);
+	}
+};
+
+}
+
+static const MenuItem *wayland_pulldown(const MenuItem *menu, int X, int Y, int W, int H,
+										const MenuBase *pbutton, const MenuItem *title, int menubar)
+{
+	FltkMenu fm;
+	fm.convert(menu);
+	fm.terminate();
+
+	Fl_Menu_Item t;
+	memset(&t, 0, sizeof(t));
+	if(title) t.text = title->text;
+
+	/*
+	 * FLTK positions the popup relative to the Fl_Menu_ it gets; a hidden
+	 * Fl_Menu_Button in the same place stands for the edelib widget and gives
+	 * the menu its look.
+	 */
+	Fl_Menu_Button *proxy = NULL;
+	Fl_Group *group = pbutton ? pbutton->parent() : NULL;
+	if(group) {
+		Fl_Group *cur = Fl_Group::current();
+		Fl_Group::current(NULL);
+		proxy = new Fl_Menu_Button(pbutton->x(), pbutton->y(), pbutton->w(), pbutton->h());
+		Fl_Group::current(cur);
+		proxy->hide();
+		proxy->textfont(pbutton->textfont());
+		proxy->textsize(pbutton->textsize());
+		proxy->textcolor(pbutton->textcolor());
+		proxy->down_box(pbutton->down_box());
+		proxy->color(pbutton->color());
+		proxy->selection_color(pbutton->selection_color());
+		group->add(proxy);
+	}
+
+	const Fl_Menu_Item *r = fm.items[0].pulldown(X, Y, W, H, NULL, proxy, title ? &t : NULL, menubar);
+
+	if(proxy) {
+		group->remove(proxy);
+		delete proxy;
+	}
+
+	if(!r) return NULL;
+	size_t i = (size_t)(r - fm.items.data());
+	return (i < fm.origin.size()) ? fm.origin[i] : NULL;
+}
+
 const MenuItem* MenuItem::pulldown(
     int X, int Y, int W, int H,
     const MenuItem* initial_item,
@@ -847,6 +969,9 @@ const MenuItem* MenuItem::pulldown(
     const MenuItem* t,
     int menubar) const
 {
+  if (!fl_display)
+    return wayland_pulldown(this, X, Y, W, H, pbutton, t, menubar);
+
   Fl_Group::current(0); // fix possible user error...
 
   button = pbutton;
