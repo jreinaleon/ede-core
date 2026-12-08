@@ -111,7 +111,7 @@ configure_file(edelib/Version.h.in ${PROJECT_BINARY_DIR}/edelib/Version.h @ONLY)
 set(EDELIB_SOURCES
   src/Missing.c src/Debug.c src/Scheme.cpp src/Color.cpp src/ColorDb.cpp src/Config.cpp
   src/DateTime.cpp src/DesktopFile.cpp src/Directory.cpp src/File.cpp src/FileTest.cpp
-  src/IconTheme.cpp src/Listener.cpp src/MimeType.cpp src/Nls.cpp src/Pty.cpp
+  src/IconTheme.cpp src/LabwcSession.cpp src/Listener.cpp src/MimeType.cpp src/Nls.cpp src/Pty.cpp
   src/PtyProcess.cpp src/Regex.cpp src/Resource.cpp src/Run.cpp
   src/Sipc.cpp src/StrUtil.cpp src/TempFile.cpp src/TiXml.cpp
   src/TiXmlParser.cpp src/ts/scheme.c src/ts/utf8.c src/Util.cpp
@@ -199,7 +199,7 @@ if(EDELIB_BUILD_TESTS AND TARGET edelib_gui)
     UnitTest.cpp utest.cpp util.cpp missing.cpp strutil.cpp file.cpp file_test.cpp
     directory.cpp datetime.cpp conf.cpp resource.cpp desktopfile.cpp string.cpp
     regex.cpp color.cpp colordb.cpp xml.cpp mime.cpp temp_file.cpp functional.cpp run.cpp
-    xsettings.cpp theme.cpp sipc.cpp run_tests.cpp)
+    xsettings.cpp theme.cpp sipc.cpp labwc.cpp run_tests.cpp)
   if(TARGET edelib_dbus)
     list(APPEND EDELIB_TEST_SOURCES dbus.cpp)
   endif()
