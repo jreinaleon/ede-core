@@ -23,7 +23,6 @@
 #include <memory>
 #include <FL/Fl.H>
 #include <FL/Fl_Window.H>
-#include <FL/x.H>
 
 #include <edelib/ThemeLoader.h>
 #include <edelib/IconLoader.h>
@@ -32,7 +31,6 @@
 #include <edelib/Debug.h>
 #include <edelib/Util.h>
 #include <edelib/Resource.h>
-#include <edelib/XSettingsClient.h>
 #include <edelib/FontCache.h>
 
 #ifdef EDELIB_HAVE_RTTI
@@ -48,7 +46,6 @@ namespace edelib {
 
 struct ThemeLoader_P {
 	std::unique_ptr<Theme>           curr_theme;
-	std::unique_ptr<XSettingsClient> xs;
 	std::unique_ptr<ColorDb>         color_db;
 };
 
@@ -65,9 +62,6 @@ static bool figure_color(ColorDb *db, const char *buf, unsigned char &r, unsigne
 
 	return true;
 }
-
-static void xsettings_cb(const char* name, XSettingsAction action, XSettingsSetting* setting, void* data) 
-{ }
 
 #ifdef EDELIB_HAVE_RTTI
 #define TRY_UPDATE_TEXTSIZE(klass, o, sz)		\
@@ -218,31 +212,10 @@ bool ThemeLoader::load_with_path(const char *path) {
 	return ret;
 }
 
-bool ThemeLoader::load_xsettings(void) {
-	E_RETURN_VAL_IF_FAIL(priv, false);
-	E_RETURN_VAL_IF_FAIL(fl_display, false);
-
-	/* do not load it if already loaded */
-	E_RETURN_VAL_IF_FAIL(priv->xs == NULL, true);
-
-	std::unique_ptr<XSettingsClient> x(new XSettingsClient());
-
-	if(x->init(fl_display, fl_screen, xsettings_cb))
-		priv->xs = std::move(x);
-
-	return (priv->xs != NULL);
-}
-
 Theme *ThemeLoader::theme(void) {
 	E_RETURN_VAL_IF_FAIL(priv, NULL);
 	E_RETURN_VAL_IF_FAIL(priv->curr_theme, NULL);
 	return priv->curr_theme.get();
-}
-
-XSettingsClient *ThemeLoader::xsettings(void) {
-	E_RETURN_VAL_IF_FAIL(priv, NULL);
-	E_RETURN_VAL_IF_FAIL(priv->xs, NULL);
-	return priv->xs.get();
 }
 
 E_CLASS_GLOBAL_EXPLICIT_IMPLEMENT(ThemeLoader)

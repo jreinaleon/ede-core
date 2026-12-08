@@ -8,9 +8,8 @@ set(_hdr_core
 set(_hdr_gui
   AnimateBox.h DirWatch.h Ede.h ExpandableGroup.h FontCache.h FontChooser.h
   ForeignCallback.h IconChooser.h IconLoader.h MenuBar.h MenuBase.h MenuButton.h
-  MenuItem.h MenuTooltip.h MessageBox.h Netwm.h SchemeEditor.h SevenSeg.h
-  TableBase.h Theme.h ThemeLoader.h Window.h WindowUtils.h WindowXid.h
-  XSettingsClient.h XSettingsCommon.h XSettingsManager.h)
+  MenuItem.h MenuTooltip.h MessageBox.h SchemeEditor.h SevenSeg.h
+  TableBase.h Theme.h ThemeLoader.h Window.h WindowUtils.h)
 
 set(_hdr_ts ts/scheme.h ts/scheme-private.h ts/opdefines.h)
 

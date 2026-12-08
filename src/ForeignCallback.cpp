@@ -24,7 +24,6 @@
 #include <edelib/Debug.h>
 #include <list>
 #include <edelib/StrUtil.h>
-#include <FL/x.H>
 #include <FL/Fl.H>
 #include <FL/Fl_Window.H>
 
@@ -52,68 +51,12 @@ struct ForeignCallbackInfo {
 typedef std::list<ForeignCallbackInfo> CallbackList;
 typedef std::list<ForeignCallbackInfo>::iterator CallbackListIt;
 
-static Atom         _XA_EDELIB_FOREIGN_CALLBACK = 0;
 static CallbackList callback_list;
 
-static void init_foreign_callback_atom_once(void) {
-	if(!_XA_EDELIB_FOREIGN_CALLBACK)
-		_XA_EDELIB_FOREIGN_CALLBACK = XInternAtom(fl_display, "_EDELIB_FOREIGN_CALLBACK", False);
-}
-
-static void send_client_message(::Window w, Atom a, unsigned int id) {
-	XEvent xev;
-	long   mask;
-
-	memset(&xev, 0, sizeof(xev));
-	xev.type = ClientMessage;
-	xev.xclient.window = w;
-	xev.xclient.message_type = a;
-	xev.xclient.format = 32;
-	xev.xclient.data.l[0] = id;
-	xev.xclient.data.l[1] = CurrentTime;
-	mask = 0;
-
-	XSendEvent(fl_display, w, False, mask, &xev);
-}
-
-static void do_callback_by_id(Fl_Window *win, unsigned int id) {
-	/* FIXME: lock this somehow */
-	CallbackListIt it = callback_list.begin(), it_end = callback_list.end();
-	ForeignCallbackInfo *info;
-
-	for(; it != it_end; ++it) {
-		info = &(*it);
-
-		/* call it */
-		if(id == info->hash_id && info->cb)
-			info->cb(win, info->data);
-	}
-}
-
-static int xevent_handler(int id) {
-	if(fl_xevent->type != ClientMessage)
-		goto done;
-
-	if(fl_xevent->xclient.message_type != _XA_EDELIB_FOREIGN_CALLBACK)
-		goto done;
-
-	for(Fl_Window *win = Fl::first_window(); win; win = Fl::next_window(win)) {
-		if(win->type() < FL_WINDOW)
-			continue;
-
-		do_callback_by_id(win, fl_xevent->xclient.data.l[0]);
-	}
-
-done:
-	/* allow events could be processed again if user installs own handler */
-	return 0;
-}
-
 /*
- * Without X11 (Wayland session) there is no root window to broadcast on. Each process
- * that registers a callback binds an abstract datagram socket named
+ * Each process that registers a callback binds an abstract datagram socket named
  * "edelib-fcb-<uid>-<pid>"; foreign_callback_call() finds them in /proc/net/unix and
- * sends the 32-bit id hash to each one.
+ * sends the 32-bit id hash to each one. Neither a display server nor D-Bus is needed.
  */
 #define FCB_PREFIX "edelib-fcb-"
 
@@ -193,23 +136,7 @@ static void fcb_send_all(unsigned int id_hash) {
 }
 
 void foreign_callback_add(Fl_Window *win, const char *id, ForeignCallback cb, void *data) {
-	fl_open_display();
-
-	if(!fl_display) {
-		if(!fcb_listen_once()) return;
-
-		foreign_callback_remove(cb);
-
-		ForeignCallbackInfo fc;
-		fc.hash_id = str_hash(id);
-		fc.cb = cb;
-		fc.data = data;
-		fc.win = win;
-		callback_list.push_back(fc);
-		return;
-	}
-
-	init_foreign_callback_atom_once();
+	if(!fcb_listen_once()) return;
 
 	/* remove it if exists */
 	foreign_callback_remove(cb);
@@ -219,16 +146,7 @@ void foreign_callback_add(Fl_Window *win, const char *id, ForeignCallback cb, vo
 	fc.cb = cb;
 	fc.data = data;
 	fc.win = win;
-
-	/* FIXME: lock this somehow */
 	callback_list.push_back(fc);
-
-	/*
-	 * Assure the same handler is not added twice since FLTK keeps internal static list of known
-	 * handlers per application instance.
-	 */
-	Fl::remove_handler(xevent_handler);
-	Fl::add_handler(xevent_handler);
 }
 
 void foreign_callback_remove(ForeignCallback cb) {
@@ -246,32 +164,7 @@ void foreign_callback_remove(ForeignCallback cb) {
 }
 
 void foreign_callback_call(const char *id) {
-	fl_open_display();
-
-	if(!fl_display) {
-		fcb_send_all(str_hash(id));
-		return;
-	}
-
-	init_foreign_callback_atom_once();
-
-	::Window dummy, root, *children = 0;
-	unsigned int nchildren, id_hash;
-
-	root = RootWindow(fl_display, fl_screen);
-	XQueryTree(fl_display, root, &dummy, &dummy, &children, &nchildren);
-	if(!nchildren)
-		return;
-
-	id_hash = str_hash(id);
-
-	for(unsigned int i = 0; i < nchildren; i++) {
-		if(children[i] != root)
-			send_client_message(children[i], _XA_EDELIB_FOREIGN_CALLBACK, id_hash);
-	}
-
-	XFree(children);
-	XSync(fl_display, False);
+	fcb_send_all(str_hash(id));
 }
 
 }

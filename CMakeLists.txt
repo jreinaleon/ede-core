@@ -27,7 +27,6 @@ include(CheckSymbolExists)
 include(CheckCSourceCompiles)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PCRE2 REQUIRED IMPORTED_TARGET libpcre2-8)
-find_package(X11 REQUIRED)
 
 foreach(h inttypes.h memory.h pty.h stdint.h stdlib.h strings.h string.h sys/stat.h sys/types.h unistd.h libutil.h util.h libintl.h)
   string(TOUPPER "HAVE_${h}" v)
@@ -78,29 +77,18 @@ if(DBUS_FOUND)
   unset(CMAKE_REQUIRED_LIBRARIES)
 endif()
 
-find_library(XPM_LIBRARY Xpm)
-check_include_file(X11/xpm.h HAVE_X11_XPM_H)
-if(XPM_LIBRARY AND HAVE_X11_XPM_H)
-  set(HAVE_LIBXPM 1)
-endif()
-
 find_program(FLTK_CONFIG fltk-config)
 if(FLTK_CONFIG)
   execute_process(COMMAND ${FLTK_CONFIG} --cxxflags OUTPUT_VARIABLE _fl_cxx OUTPUT_STRIP_TRAILING_WHITESPACE)
   execute_process(COMMAND ${FLTK_CONFIG} --use-images --ldflags OUTPUT_VARIABLE _fl_ld OUTPUT_STRIP_TRAILING_WHITESPACE)
   separate_arguments(FLTK_CXXFLAGS_LIST UNIX_COMMAND "${_fl_cxx}")
   separate_arguments(FLTK_LDFLAGS_LIST UNIX_COMMAND "${_fl_ld}")
-  if("${_fl_cxx} ${_fl_ld}" MATCHES "[Xx]ft")
-    set(HAVE_FLTK_XFT 1)
-  endif()
 endif()
 
 # ---------------------------------------------------------------- generated files
 set(EDELIB_HAVE_ISO_VARARGS ${HAVE_ISO_VARARGS})
 set(EDELIB_HAVE_GNUC_VARARGS ${HAVE_GNUC_VARARGS})
 set(EDELIB_HAVE_DBUS ${HAVE_DBUS})
-set(EDELIB_HAVE_LIBXPM ${HAVE_LIBXPM})
-set(EDELIB_HAVE_FLTK_XFT ${HAVE_FLTK_XFT})
 set(EDELIB_HAVE_RTTI ${EDELIB_ENABLE_RTTI})
 
 configure_file(cmake/config.h.cmake.in ${PROJECT_BINARY_DIR}/config.h)
@@ -124,10 +112,9 @@ set(EDELIB_GUI_SOURCES
   src/FontCache.cpp src/FontChooser.cpp src/ForeignCallback.cpp src/IconChooser.cpp
   src/IconLoader.cpp src/MenuBar.cpp src/MenuBase.cpp src/MenuButton.cpp
   src/MenuItem.cpp src/Menu_add.cpp src/Menu_global.cpp src/MenuTooltip.cpp
-  src/MessageBox.cpp src/Netwm.cpp src/SchemeEditor.cpp src/SevenSeg.cpp
+  src/MessageBox.cpp src/SchemeEditor.cpp src/SevenSeg.cpp
   src/TableBase.cpp src/sdbm/sdbm.c src/sdbm/sdbm_hash.c src/sdbm/sdbm_pair.c
-  src/Theme.cpp src/ThemeLoader.cpp src/Window.cpp src/WindowUtils.cpp
-  src/XSettingsClient.cpp src/XSettingsCommon.cpp src/XSettingsManager.cpp)
+  src/Theme.cpp src/ThemeLoader.cpp src/Window.cpp src/WindowUtils.cpp)
 
 set(EDELIB_DBUS_SOURCES
   src/EdbusConnection.cpp src/EdbusData.cpp src/EdbusDict.cpp src/EdbusError.cpp
@@ -169,12 +156,9 @@ if(FLTK_CONFIG)
   target_compile_options(edelib_gui PRIVATE ${FLTK_CXXFLAGS_LIST})
   # static FLTK libraries must be rescanned by the GNU linker
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_libraries(edelib_gui PUBLIC edelib X11::X11 -Wl,--start-group ${FLTK_LDFLAGS_LIST} -Wl,--end-group)
+    target_link_libraries(edelib_gui PUBLIC edelib -Wl,--start-group ${FLTK_LDFLAGS_LIST} -Wl,--end-group)
   else()
-    target_link_libraries(edelib_gui PUBLIC edelib ${FLTK_LDFLAGS_LIST} X11::X11)
-  endif()
-  if(HAVE_LIBXPM)
-    target_link_libraries(edelib_gui PUBLIC ${XPM_LIBRARY})
+    target_link_libraries(edelib_gui PUBLIC edelib ${FLTK_LDFLAGS_LIST})
   endif()
 
   if(DBUS_FOUND)
@@ -199,7 +183,7 @@ if(EDELIB_BUILD_TESTS AND TARGET edelib_gui)
     UnitTest.cpp utest.cpp util.cpp missing.cpp strutil.cpp file.cpp file_test.cpp
     directory.cpp datetime.cpp conf.cpp resource.cpp desktopfile.cpp string.cpp
     regex.cpp color.cpp colordb.cpp xml.cpp mime.cpp temp_file.cpp functional.cpp run.cpp
-    xsettings.cpp theme.cpp sipc.cpp labwc.cpp run_tests.cpp)
+    theme.cpp sipc.cpp labwc.cpp run_tests.cpp)
   if(TARGET edelib_dbus)
     list(APPEND EDELIB_TEST_SOURCES dbus.cpp)
   endif()
@@ -228,7 +212,7 @@ if(EDELIB_BUILD_TESTS AND TARGET edelib_gui)
   add_test(NAME edelib COMMAND run_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/test)
 endif()
 
-message(STATUS "edelib ${PROJECT_VERSION}: gui=${FLTK_CONFIG} dbus=${DBUS_FOUND} xpm=${HAVE_LIBXPM} xft=${HAVE_FLTK_XFT}")
+message(STATUS "edelib ${PROJECT_VERSION}: gui=${FLTK_CONFIG} dbus=${DBUS_FOUND}")
 
 include(cmake/install-pc.cmake)
 include(cmake/install-headers.cmake)

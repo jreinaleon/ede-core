@@ -3,7 +3,6 @@
 #cmakedefine HAVE_DAYLIGHT 1
 #cmakedefine HAVE_DBUS 1
 #cmakedefine HAVE_DBUS_WATCH_GET_UNIX_FD 1
-#cmakedefine HAVE_FLTK_XFT 1
 #cmakedefine HAVE_GMTIME_R 1
 #cmakedefine HAVE_GNUC_VARARGS 1
 #cmakedefine HAVE_GRANTPT 1
@@ -11,7 +10,6 @@
 #cmakedefine HAVE_INTTYPES_H 1
 #cmakedefine HAVE_ISO_VARARGS 1
 #cmakedefine HAVE_LIBUTIL_H 1
-#cmakedefine HAVE_LIBXPM 1
 #cmakedefine HAVE_LOCALTIME_R 1
 #cmakedefine HAVE_MEMORY_H 1
 #cmakedefine HAVE_MMAP 1

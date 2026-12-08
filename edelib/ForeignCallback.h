@@ -68,13 +68,11 @@ namespace edelib {
  *
  * \todo Add some better examples
  *
- * Because foreign callback functions shares static internal data and the data is not locked, the best
- * way to initialize foreign callbacks is before windows are shown in single application; with this no X messages
- * will be sent and you are assured nothing will be called unexpectedly.
+ * Messages travel over abstract Unix datagram sockets (one per process, named after the user id),
+ * read inside the FLTK event loop; callbacks run there. Only processes of the same user are reached.
  *
- * foreign_callback_add() and foreign_callback_call() will open X display if not so.
- *
- * Because these functions depends on FLTK and X, they are part of libedelib_gui library.
+ * Because the receiving side depends on the FLTK event loop, these functions are part of
+ * libedelib_gui library.
  */
 void foreign_callback_add(Fl_Window *win, const char *id, void (*cb)(Fl_Window*, void*), void *data = 0);
 

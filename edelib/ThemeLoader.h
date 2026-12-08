@@ -22,7 +22,6 @@
 #define __EDELIB_THEMELOADER_H__
 
 #include "Theme.h"
-#include "XSettingsClient.h"
 
 namespace edelib {
 
@@ -39,9 +38,6 @@ struct ThemeLoader_P;
  * as the entry point and interpret it via Theme engine class.
  *
  * For more details see \ref themedoc.
- *
- * Also, ThemeLoader will load client for XSETTINGS protocol (via XSettingsClient), giving the single place
- * for accessing common visual elements either using theme files or XSETTINGS protocol.
  */
 class EDELIB_API ThemeLoader {
 private:
@@ -72,20 +68,9 @@ public:
 	bool load_with_path(const char *path);
 
 	/**
-	 * Loads XSETTINGS client code. It is assumed how display was opened (by using <i>fl_open_display()</i>)
-	 * before or it will return false. Also, it will return false if XSETTINGS client code fails to load.
-	 */
-	bool load_xsettings(void);
-
-	/**
 	 * Returns currently loaded theme. If theme wasn't loaded successfully, it will return NULL.
 	 */
 	Theme *theme(void);
-
-	/**
-	 * Returns XSettingsClient object. If wasn't loaded successfully with load_xsettings(), it will return NULL.
-	 */
-	XSettingsClient *xsettings(void);
 
 #ifndef SKIP_DOCS
 	E_CLASS_GLOBAL_EXPLICIT_DECLARE(ThemeLoader)

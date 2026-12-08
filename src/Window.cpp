@@ -18,6 +18,7 @@
  * along with this library. If not, see <http://www.gnu.org/licenses/>.
  */
 
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -26,24 +27,19 @@
 #include <string.h>
 #include <string>
 
-#include <FL/x.H>
+#include <FL/Fl.H>
 #include <FL/Fl_Tooltip.H>
 #include <FL/Fl_Shared_Image.H>
+#include <FL/platform.H>
 
 #include <edelib/Window.h>
-#include <edelib/Color.h>
 #include <edelib/MessageBox.h>
 #include <edelib/IconLoader.h>
+#include <edelib/IconTheme.h>
 #include <edelib/Debug.h>
-#include <edelib/XSettingsClient.h>
-#include <edelib/WindowXid.h>
 #include <edelib/Resource.h>
 #include <edelib/ForeignCallback.h>
 #include <edelib/TiXml.h>
-
-#ifdef HAVE_LIBXPM
-#include <X11/xpm.h>
-#endif
 
 #define DEFAULT_FONT_SIZE  12
 
@@ -51,13 +47,13 @@ extern int FL_NORMAL_SIZE;
 
 namespace edelib {
 
-static char*            seen_theme = NULL;
-static XSettingsClient* xcli = NULL;
+static char* seen_theme = NULL;
 
 static bool icon_theme_load_once(const char* theme) {
 	if(seen_theme && strcmp(seen_theme, theme) == 0)
 		return false;
 
+	free(seen_theme);
 	seen_theme = strdup(theme);
 	E_DEBUG(E_STRLOC ": loading '%s' theme\n", theme);
 
@@ -68,160 +64,67 @@ static bool icon_theme_load_once(const char* theme) {
 	return true;
 }
 
-static void set_titlebar_icon(Fl_Window* ww) {
-#ifdef HAVE_LIBXPM
-	/* it can be safely casted to our Window class */
-	Window* win = (Window*)ww;
+static bool read_color(TiXmlElement *e, unsigned char &r, unsigned char &g, unsigned char &b) {
+	int ir, ig, ib;
+	if(e->QueryIntAttribute("red", &ir) != TIXML_SUCCESS ||
+	   e->QueryIntAttribute("green", &ig) != TIXML_SUCCESS ||
+	   e->QueryIntAttribute("blue", &ib) != TIXML_SUCCESS)
+		return false;
 
-	/* Wayland has no per-window icon; the compositor takes it from the .desktop file of the app_id */
-	if(!fl_display || !win->window_icon())
-		return;
-
-	Pixmap pix, mask;
-	XpmCreatePixmapFromData(fl_display, DefaultRootWindow(fl_display), (char**)win->window_icon(), &pix, &mask, NULL);
-
-	XWMHints* hints = XGetWMHints(fl_display, fl_xid(win));
-	if(!hints)
-		return;
-
-	hints->icon_pixmap = pix;
-	hints->icon_mask = mask;
-	hints->flags |= IconPixmapHint | IconMaskHint;
-
-	XSetWMHints(fl_display, fl_xid(win), hints);
-	XFree(hints);
-#endif
+	r = (unsigned char)ir;
+	g = (unsigned char)ig;
+	b = (unsigned char)ib;
+	return true;
 }
 
-static int xevent_handler(int id) {
-	if(xcli)
-		xcli->process_xevent(fl_xevent);
+/* applies one <setting> of ede-settings.conf; returns true if the window must be redrawn */
+static bool apply_setting(Window *win, TiXmlElement *e) {
+	const char *name = e->Attribute("name");
+	const char *type = e->Attribute("type");
+	if(!name || !type) return false;
 
-	/* allow event could be processed again if user installs own handler */
-	return 0;
-}
+	unsigned char r, g, b;
 
-static void xsettings_cb(const char* name, XSettingsAction action, XSettingsSetting* setting, void* data) {
-	bool changed = false;
-	Window* win = (Window*)data;
+	if(strcmp(type, "color") == 0) {
+		if(!read_color(e, r, g, b)) return false;
 
-	if(strcmp(name, "Fltk/Background") == 0) {
-		unsigned char r, g, b;
-
-		if(action == XSETTINGS_ACTION_DELETED || setting->type != XSETTINGS_TYPE_COLOR) {
-			/* FL_GRAY */
-			r = g = b = 192;
-		} else {
-			r = setting->data.v_color.red;
-			g = setting->data.v_color.green;
-			b = setting->data.v_color.blue;
-		}
-
-		Fl::background(r, g, b);
-		changed = true;
-	} else if(strcmp(name, "Fltk/Background2") == 0) {
-		unsigned char r, g, b;
-
-		if(action == XSETTINGS_ACTION_DELETED || setting->type != XSETTINGS_TYPE_COLOR) {
-			/* FL_WHITE */
-			r = g = b = 255;
-		} else {
-			r = setting->data.v_color.red;
-			g = setting->data.v_color.green;
-			b = setting->data.v_color.blue;
-		}
-
-		Fl::background2(r, g, b);
-		changed = true;
-	} else if(strcmp(name, "Fltk/Foreground") == 0) {
-		unsigned char r, g, b;
-
-		if(action == XSETTINGS_ACTION_DELETED || setting->type != XSETTINGS_TYPE_COLOR) {
-			/* FL_BLACK */
-			r = g = b = 0;
-		} else {
-			r = setting->data.v_color.red;
-			g = setting->data.v_color.green;
-			b = setting->data.v_color.blue;
-		}
-
-		Fl::foreground(r, g, b);
-		changed = true;
-	} else if(strcmp(name, "Fltk/FontSize") == 0) {
-		int normal_size;
-		if(action == XSETTINGS_ACTION_DELETED || setting->type != XSETTINGS_TYPE_INT)
-			normal_size = DEFAULT_FONT_SIZE;
+		if(strcmp(name, "Fltk/Background") == 0)
+			Fl::background(r, g, b);
+		else if(strcmp(name, "Fltk/Background2") == 0)
+			Fl::background2(r, g, b);
+		else if(strcmp(name, "Fltk/Foreground") == 0)
+			Fl::foreground(r, g, b);
 		else
-			normal_size = setting->data.v_int;
-		/*
-		 * XXX: A temporal hack until I figure something better.
-		 *
-		 * Ideal way would be to use got font size and call labelsize() on each child inside 
-		 * window, but some of those childs can be Fl_Group which does not labelsize()
-		 */
-		FL_NORMAL_SIZE = normal_size;
-		changed = true;
-	} else if(strcmp(name, "Fltk/Scheme") == 0) {
-		if(action != XSETTINGS_ACTION_DELETED && setting->type == XSETTINGS_TYPE_STRING && setting->data.v_string) {
-				/* reloading is not needed because Fl::scheme() will do that for us */
-				Fl::scheme(setting->data.v_string);
-		}
-	} else if(strcmp(name, "Net/IconThemeName") == 0 && win->component() & WIN_INIT_ICON_THEME) {
-		const char* th = NULL;
-
-		if(action == XSETTINGS_ACTION_DELETED || setting->type != XSETTINGS_TYPE_STRING)
-			th = IconTheme::default_theme_name();
-		else
-			th = setting->data.v_string;
-
-		changed = icon_theme_load_once(th);
-	} else if(win->xsettings_callback()) {
-		/* finally pass data to the user */
-		changed = (*win->xsettings_callback())(name, action, setting, win->xsettings_callback_data());
+			return false;
+		return true;
 	}
 
-	if(changed)
-		win->redraw();
+	if(strcmp(type, "int") == 0 && strcmp(name, "Fltk/FontSize") == 0) {
+		int sz = DEFAULT_FONT_SIZE;
+		e->QueryIntAttribute("value", &sz);
+		/* takes effect for widgets created afterwards; see the note in Window.h */
+		FL_NORMAL_SIZE = sz;
+		return true;
+	}
+
+	if(strcmp(type, "string") == 0) {
+		const char *v = e->Attribute("value");
+		if(!v) return false;
+
+		if(strcmp(name, "Fltk/Scheme") == 0) {
+			/* reloading is not needed because Fl::scheme() will do that for us */
+			Fl::scheme(v);
+			return true;
+		}
+
+		if(strcmp(name, "Net/IconThemeName") == 0 && (win->component() & WIN_INIT_ICON_THEME))
+			return icon_theme_load_once(v);
+	}
+
+	return false;
 }
 
-Window::Window(int X, int Y, int W, int H, const char* l, int c) : Fl_Double_Window(X, Y, W, H, l), 
-	sbuffer(false), loaded_components(0), 
-	xs(NULL),
-	xs_cb(NULL), xs_cb_old(NULL), xs_cb_data(NULL),
-	icon_pixmap(NULL)
-{
-	init(c);
-}
-
-Window::Window(int W, int H, const char* l, int c) : Fl_Double_Window(W, H, l),
-	sbuffer(false), loaded_components(0), 
-	xs(NULL),
-	xs_cb(NULL), xs_cb_old(NULL), xs_cb_data(NULL), 
-	icon_pixmap(NULL)
-{
-	init(c);
-}
-
-static void settings_changed_cb(Fl_Window *w, void *data);
-
-Window::~Window() {
-	if(!fl_display)
-		foreign_callback_remove(settings_changed_cb);
-
-	IconLoader::shutdown();
-
-	if(seen_theme)
-		free(seen_theme);
-
-	delete xs;
-	hide();
-}
-
-/*
- * Without X11 there is no XSETTINGS manager (under X11 evoke publishes ede-settings.conf).
- * Read the same file and feed each setting to xsettings_cb(), as the manager would.
- */
-static void apply_settings_file(Window *win) {
+void Window::reload_settings(void) {
 	std::string file = Resource::find_config("ede-settings");
 	if(file.empty()) return;
 
@@ -231,48 +134,42 @@ static void apply_settings_file(Window *win) {
 	TiXmlNode *root = doc.FirstChild("ede-settings");
 	if(!root) return;
 
-	for(TiXmlElement *e = root->FirstChildElement("setting"); e; e = e->NextSiblingElement("setting")) {
-		const char *name = e->Attribute("name");
-		const char *type = e->Attribute("type");
-		if(!name || !type) continue;
+	bool changed = false;
+	for(TiXmlElement *e = root->FirstChildElement("setting"); e; e = e->NextSiblingElement("setting"))
+		changed |= apply_setting(this, e);
 
-		XSettingsSetting st;
-		memset(&st, 0, sizeof(st));
-		st.name = (char*)name;
-
-		if(strcmp(type, "int") == 0) {
-			st.type = XSETTINGS_TYPE_INT;
-			if(e->QueryIntAttribute("value", &st.data.v_int) != TIXML_SUCCESS) continue;
-		} else if(strcmp(type, "string") == 0) {
-			st.type = XSETTINGS_TYPE_STRING;
-			st.data.v_string = (char*)e->Attribute("value");
-			if(!st.data.v_string) continue;
-		} else if(strcmp(type, "color") == 0) {
-			int r, g, b, a = 0;
-			if(e->QueryIntAttribute("red", &r) != TIXML_SUCCESS ||
-			   e->QueryIntAttribute("green", &g) != TIXML_SUCCESS ||
-			   e->QueryIntAttribute("blue", &b) != TIXML_SUCCESS)
-				continue;
-			e->QueryIntAttribute("alpha", &a);
-			st.type = XSETTINGS_TYPE_COLOR;
-			st.data.v_color.red = (unsigned short)r;
-			st.data.v_color.green = (unsigned short)g;
-			st.data.v_color.blue = (unsigned short)b;
-			st.data.v_color.alpha = (unsigned short)a;
-		} else {
-			continue;
-		}
-
-		xsettings_cb(name, XSETTINGS_ACTION_NEW, &st, win);
-	}
+	if(changed) redraw();
 }
 
 /* a settings tool rewrote ede-settings.conf and called foreign_callback_call("ede-settings") */
-static void settings_changed_cb(Fl_Window *w, void *data) {
-	apply_settings_file((Window*)data);
+static void settings_changed_cb(Fl_Window *, void *data) {
+	((Window*)data)->reload_settings();
+}
+
+Window::Window(int X, int Y, int W, int H, const char* l, int c) : Fl_Double_Window(X, Y, W, H, l),
+	sbuffer(false), loaded_components(0)
+{
+	init(c);
+}
+
+Window::Window(int W, int H, const char* l, int c) : Fl_Double_Window(W, H, l),
+	sbuffer(false), loaded_components(0)
+{
+	init(c);
+}
+
+Window::~Window() {
+	foreign_callback_remove(settings_changed_cb);
+	IconLoader::shutdown();
+
+	free(seen_theme);
+	seen_theme = NULL;
+	hide();
 }
 
 void Window::init(int c) {
+	loaded_components = c;
+
 	if(c & WIN_INIT_IMAGES)
 		fl_register_images();
 
@@ -282,40 +179,14 @@ void Window::init(int c) {
 		icon_theme_load_once(IconTheme::default_theme_name());
 
 	/* setup icons for dialogs */
-	MessageBox::set_themed_icons(MSGBOX_ICON_INFO, 
-								 MSGBOX_ICON_ERROR, 
-								 MSGBOX_ICON_QUESTION, 
-								 MSGBOX_ICON_QUESTION, 
+	MessageBox::set_themed_icons(MSGBOX_ICON_INFO,
+								 MSGBOX_ICON_ERROR,
+								 MSGBOX_ICON_QUESTION,
+								 MSGBOX_ICON_QUESTION,
 								 MSGBOX_ICON_PASSWORD);
 
-	/* XSETTINGS stuff */
-	xs = new XSettingsClient();
-	if(!fl_display || !xs->init(fl_display, fl_screen, xsettings_cb, this)) {
-		delete xs;
-		xs = NULL;
-	}
-
-	if(!fl_display) {
-		apply_settings_file(this);
-		foreign_callback_add(this, "ede-settings", settings_changed_cb, this);
-	}
-
-	/* 
-	 * add_handler() does not have parameter for optional data, so global storage must be used 
-	 * XXX: does it collide with other Window objects?
-	 */
-	xcli = xs;
-
-	/*
-	 * FLTK keeps internaly list of event handlers that are shared between
-	 * windows in one application. If in one app exists two or more Window objects,
-	 * handler will be added again without checking if already exists. With that 
-	 * behaviour callback can be called multiple times even if only one window matches it.
-	 *
-	 * Removing (if exists) and re-adding again will assure we have only one callback per Window object.
-	 */
-	Fl::remove_handler(xevent_handler);
-	Fl::add_handler(xevent_handler);
+	reload_settings();
+	foreign_callback_add(this, "ede-settings", settings_changed_cb, this);
 }
 
 void Window::show(void) {
@@ -329,20 +200,7 @@ void Window::show(void) {
 	}
 
 	Fl_Tooltip::exit(this);
-
-	if(!shown()) {
-		// Don't set background pixel for double-buffered windows...
-		int background_pixel = -1;
-
-		if(type() == FL_WINDOW && ((box() == 1) || ((box() & 2) && (box() <= 15)))) {
-			background_pixel = int(fl_xpixel(color()));
-		}
-
-		window_xid_create(this, set_titlebar_icon, background_pixel);
-	} else {
-		if(fl_display)
-			XMapRaised(fl_display, fl_xid(this));
-	}
+	Fl_Double_Window::show();
 }
 
 }
