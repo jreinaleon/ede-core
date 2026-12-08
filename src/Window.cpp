@@ -23,6 +23,8 @@
 #endif
 
 #include <stdlib.h>
+#include <string.h>
+#include <string>
 
 #include <FL/x.H>
 #include <FL/Fl_Tooltip.H>
@@ -35,6 +37,9 @@
 #include <edelib/Debug.h>
 #include <edelib/XSettingsClient.h>
 #include <edelib/WindowXid.h>
+#include <edelib/Resource.h>
+#include <edelib/ForeignCallback.h>
+#include <edelib/TiXml.h>
 
 #ifdef HAVE_LIBXPM
 #include <X11/xpm.h>
@@ -197,7 +202,12 @@ Window::Window(int W, int H, const char* l, int c) : Fl_Double_Window(W, H, l),
 	init(c);
 }
 
+static void settings_changed_cb(Fl_Window *w, void *data);
+
 Window::~Window() {
+	if(!fl_display)
+		foreign_callback_remove(settings_changed_cb);
+
 	IconLoader::shutdown();
 
 	if(seen_theme)
@@ -205,6 +215,61 @@ Window::~Window() {
 
 	delete xs;
 	hide();
+}
+
+/*
+ * Without X11 there is no XSETTINGS manager (under X11 evoke publishes ede-settings.conf).
+ * Read the same file and feed each setting to xsettings_cb(), as the manager would.
+ */
+static void apply_settings_file(Window *win) {
+	std::string file = Resource::find_config("ede-settings");
+	if(file.empty()) return;
+
+	TiXmlDocument doc(file.c_str());
+	if(!doc.LoadFile()) return;
+
+	TiXmlNode *root = doc.FirstChild("ede-settings");
+	if(!root) return;
+
+	for(TiXmlElement *e = root->FirstChildElement("setting"); e; e = e->NextSiblingElement("setting")) {
+		const char *name = e->Attribute("name");
+		const char *type = e->Attribute("type");
+		if(!name || !type) continue;
+
+		XSettingsSetting st;
+		memset(&st, 0, sizeof(st));
+		st.name = (char*)name;
+
+		if(strcmp(type, "int") == 0) {
+			st.type = XSETTINGS_TYPE_INT;
+			if(e->QueryIntAttribute("value", &st.data.v_int) != TIXML_SUCCESS) continue;
+		} else if(strcmp(type, "string") == 0) {
+			st.type = XSETTINGS_TYPE_STRING;
+			st.data.v_string = (char*)e->Attribute("value");
+			if(!st.data.v_string) continue;
+		} else if(strcmp(type, "color") == 0) {
+			int r, g, b, a = 0;
+			if(e->QueryIntAttribute("red", &r) != TIXML_SUCCESS ||
+			   e->QueryIntAttribute("green", &g) != TIXML_SUCCESS ||
+			   e->QueryIntAttribute("blue", &b) != TIXML_SUCCESS)
+				continue;
+			e->QueryIntAttribute("alpha", &a);
+			st.type = XSETTINGS_TYPE_COLOR;
+			st.data.v_color.red = (unsigned short)r;
+			st.data.v_color.green = (unsigned short)g;
+			st.data.v_color.blue = (unsigned short)b;
+			st.data.v_color.alpha = (unsigned short)a;
+		} else {
+			continue;
+		}
+
+		xsettings_cb(name, XSETTINGS_ACTION_NEW, &st, win);
+	}
+}
+
+/* a settings tool rewrote ede-settings.conf and called foreign_callback_call("ede-settings") */
+static void settings_changed_cb(Fl_Window *w, void *data) {
+	apply_settings_file((Window*)data);
 }
 
 void Window::init(int c) {
@@ -228,6 +293,11 @@ void Window::init(int c) {
 	if(!fl_display || !xs->init(fl_display, fl_screen, xsettings_cb, this)) {
 		delete xs;
 		xs = NULL;
+	}
+
+	if(!fl_display) {
+		apply_settings_file(this);
+		foreign_callback_add(this, "ede-settings", settings_changed_cb, this);
 	}
 
 	/* 
