@@ -149,7 +149,13 @@ public:
 	/**
 	 * Returns name for default icon theme
 	 */
-	static const char* default_theme_name(void) { return "edeneu"; }
+	static const char* default_theme_name(void) { return "Adwaita"; }
+
+	/**
+	 * Name of EDE's own icon theme; it is a fallback of every theme (before hicolor), so the icons
+	 * only EDE has are always found.
+	 */
+	static const char* ede_theme_name(void) { return "edeneu"; }
 };
 
 }

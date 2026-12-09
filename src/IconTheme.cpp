@@ -356,7 +356,7 @@ void IconTheme::load(const char* name) {
 	 * Fallbacks, each read only once: EDE's own theme, so EDE specific icons (and the old names
 	 * EDE uses) are still found with any other theme, then hicolor, the last fallback of every theme
 	 */
-	load_theme(IconTheme::default_theme_name());
+	load_theme(IconTheme::ede_theme_name());
 	load_theme(FALLBACK_THEME);
 }
 
