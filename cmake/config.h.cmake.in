@@ -2,7 +2,6 @@
 #cmakedefine HAVE_DAEMON 1
 #cmakedefine HAVE_DAYLIGHT 1
 #cmakedefine HAVE_DBUS 1
-#cmakedefine HAVE_DBUS_WATCH_GET_UNIX_FD 1
 #cmakedefine HAVE_GMTIME_R 1
 #cmakedefine HAVE_GNUC_VARARGS 1
 #cmakedefine HAVE_GRANTPT 1

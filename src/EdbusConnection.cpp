@@ -1,8 +1,6 @@
 /*
- * $Id: EdbusConnection.cpp 3383 2012-08-22 13:18:02Z karijes $
- *
  * D-BUS stuff
- * Copyright (c) 2008-2012 edelib authors
+ * Copyright (c) 2008-2026 edelib authors
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -18,299 +16,157 @@
  * along with this library. If not, see <http://www.gnu.org/licenses/>.
  */
 
+/*
+ * EdbusConnection on top of sd-bus (libsystemd). Each object has its own (private) connection.
+ * Incoming messages go through one filter that hands signals and method calls to the
+ * registered callbacks. With setup_listener_with_fltk() the connection socket is watched by
+ * FLTK and messages are processed from its event loop.
+ */
+
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <list>
+#include <string>
 
 #include <FL/Fl.H>
-#include <dbus/dbus.h>
+#include <systemd/sd-bus.h>
 
-#include <edelib/edelib-global.h>
 #include <edelib/Debug.h>
-#include <list>
 #include <edelib/EdbusConnection.h>
 #include <edelib/EdbusObjectPath.h>
 
-/* newer dbus versions deprecate dbus_watch_get_fd */
-#ifdef HAVE_DBUS_WATCH_GET_UNIX_FD
-# define dbus_watch_get_fd dbus_watch_get_unix_fd
-#endif
-
 namespace edelib {
 
-typedef std::list<DBusWatch*> WatchList;
-typedef std::list<DBusWatch*>::iterator WatchListIter;
-
-typedef std::list<const char*> ObjectPathList;
-typedef std::list<const char*>::iterator ObjectPathListIter;
-
 struct EdbusConnImpl {
-	DBusConnection* conn;
-	EdbusError*     err;
+	sd_bus       *bus;
+	sd_bus_slot  *filter;
+	EdbusError   *err;
 
-	/* set when setup_filter() installed edbus_signal_filter(), which disconnect() removes */
-	bool            filter_added;
+	EdbusCallback signal_cb;
+	void         *signal_cb_data;
 
-	EdbusCallback   signal_cb;
-	void*           signal_cb_data;
+	EdbusCallback method_call_cb;
+	void         *method_call_cb_data;
 
-	EdbusCallback   method_call_cb;
-	void*           method_call_cb_data;
+	std::list<std::string> objects;
 
-	ObjectPathList  object_list;
+	int fltk_fd;   /* socket watched by FLTK, or -1 */
 
-	/* 
-	 * only used when setup_listener_with_fltk() is called
-	 * TODO: can WatchList be replaced with DBusWatchList ?
-	 */
-	WatchList*     watch_list;
-	DBusTimeout*   timeout;
+	/* so we know if add_signal_match()/add_method_match() were called */
+	unsigned int signal_matches, method_matches;
 
-	/* so we can know how many times  add_signal_match()/add_method_match() was called */
-	unsigned int   signal_matches;
-	unsigned int   method_matches;
+	EdbusConnImpl() : bus(NULL), filter(NULL), err(NULL), signal_cb(NULL), signal_cb_data(NULL),
+		method_call_cb(NULL), method_call_cb_data(NULL), fltk_fd(-1), signal_matches(0), method_matches(0) { }
 };
 
-static void copy_error(DBusError* e, EdbusConnImpl* impl) {
-	if(impl->err)
-		delete impl->err;
-	impl->err = new EdbusError(e);
+static void set_error(EdbusConnImpl *dc, const sd_bus_error *e) {
+	delete dc->err;
+	dc->err = new EdbusError(e->name, e->message);
 }
 
-static bool have_registered_object(EdbusConnImpl* dc, const char* path) {
-	if(dc->object_list.empty())
+/* lets the message filter (a plain function) use EdbusMessage's private conversion */
+struct EdbusMessageAccess {
+	static void from_sd_message(EdbusMessage &msg, sd_bus_message *m) { msg.from_sd_message(m); }
+};
+
+/* an error from an errno value (sd-bus functions return -errno) */
+static void set_errno_error(EdbusConnImpl *dc, int r) {
+	sd_bus_error e = SD_BUS_ERROR_NULL;
+	sd_bus_error_set_errno(&e, r);
+	set_error(dc, &e);
+	sd_bus_error_free(&e);
+}
+
+static bool have_registered_object(EdbusConnImpl *dc, const char *path) {
+	/* without registered objects everything is accepted */
+	if(dc->objects.empty())
 		return true;
+	if(!path)
+		return false;
 
-	ObjectPathListIter it = dc->object_list.begin(), it_end = dc->object_list.end();
-	for(; it != it_end; ++it) {
-		if(strcmp(*it, path) == 0)
-			return true;
-	}
-
+	for(const std::string &o : dc->objects)
+		if(o == path) return true;
 	return false;
 }
 
-static DBusHandlerResult edbus_signal_filter(DBusConnection* connection, DBusMessage* msg, void* data) {
-	E_ASSERT(data != NULL);
-	E_ASSERT(msg != NULL);
-
-	EdbusConnImpl* dc = (EdbusConnImpl*)data;
-	int mtype = dbus_message_get_type(msg);
-	int ret = 0;
-
-	/* 
-	 * Check first if service set some objects before we do further.
-	 *
-	 * Notice that if we do not have any registered object, this will 
-	 * be seen as true. Allowing this will allow us to track some services
-	 * that emits a lot of signals, like HAL
-	 */
-	if(!have_registered_object(dc, dbus_message_get_path(msg)))
-		goto out;
-
-	if(mtype == DBUS_MESSAGE_TYPE_SIGNAL) {
-		if(dc->signal_cb) {
-			EdbusMessage m(msg);
-			/* call signal callback */
-			ret = (dc->signal_cb)(&m, dc->signal_cb_data);
-			goto out;
-		}
-	}
-	
-	if(mtype == DBUS_MESSAGE_TYPE_METHOD_CALL) {
-		if(dc->method_call_cb) {
-			EdbusMessage m(msg);
-			/* call method callback */
-			ret = (dc->method_call_cb)(&m, dc->method_call_cb_data);
-			goto out;
-		}
-	}
-
-out:
-	return ((ret > 0) ? DBUS_HANDLER_RESULT_HANDLED : DBUS_HANDLER_RESULT_NOT_YET_HANDLED);
-}
-
-static void dispatch_cb(void* d) {
-	EdbusConnImpl* dc = (EdbusConnImpl*)d;
+static int edbus_filter(sd_bus_message *m, void *data, sd_bus_error *) {
+	EdbusConnImpl *dc = (EdbusConnImpl*)data;
 	E_ASSERT(dc != NULL);
 
-	/* E_DEBUG(E_STRLOC ": dispatch_cb()\n"); */
+	uint8_t type = 0;
+	sd_bus_message_get_type(m, &type);
 
-	while(dc->conn && dbus_connection_dispatch(dc->conn) == DBUS_DISPATCH_DATA_REMAINS)
+	EdbusCallback cb = NULL;
+	void *cb_data = NULL;
+
+	if(type == SD_BUS_MESSAGE_SIGNAL) {
+		cb = dc->signal_cb;
+		cb_data = dc->signal_cb_data;
+	} else if(type == SD_BUS_MESSAGE_METHOD_CALL) {
+		cb = dc->method_call_cb;
+		cb_data = dc->method_call_cb_data;
+	}
+
+	if(!cb || !have_registered_object(dc, sd_bus_message_get_path(m)))
+		return 0;
+
+	EdbusMessage msg;
+	EdbusMessageAccess::from_sd_message(msg, m);
+
+	/* >0: handled; otherwise sd-bus answers unhandled method calls with an error */
+	return (cb(&msg, cb_data) > 0) ? 1 : 0;
+}
+
+/* processes everything that is queued; also used as FLTK timeout */
+static void process_cb(void *d) {
+	EdbusConnImpl *dc = (EdbusConnImpl*)d;
+	if(!dc->bus) return;
+
+	int r;
+	while((r = sd_bus_process(dc->bus, NULL)) > 0)
 		;
+
+	if(r < 0 && dc->fltk_fd >= 0) {
+		E_WARNING(E_STRLOC ": D-Bus connection lost: %s\n", strerror(-r));
+		Fl::remove_fd(dc->fltk_fd);
+		dc->fltk_fd = -1;
+	}
+}
+
+static void fd_cb(int, void *d) {
+	process_cb(d);
 }
 
 /*
- * libdbus reports here when messages wait in its queue; that also happens without the socket
- * becoming readable, e.g. for messages read during a blocking call, so dispatch them from the
- * FLTK loop
+ * Messages can be left in the read queue by a blocking call (sd_bus_call() reads everything
+ * that arrives meanwhile): process them from the event loop.
  */
-static void edbus_dispatch_status(DBusConnection*, DBusDispatchStatus status, void* d) {
-	if(status == DBUS_DISPATCH_DATA_REMAINS) {
-		/* this connection's dispatch only; without 'd' all connections were affected */
-		Fl::remove_timeout(dispatch_cb, d);
-		Fl::add_timeout(0.0, dispatch_cb, d);
-	}
+static void schedule_processing(EdbusConnImpl *dc) {
+	if(dc->fltk_fd < 0) return;
+
+	Fl::remove_timeout(process_cb, dc);
+	Fl::add_timeout(0.0, process_cb, dc);
 }
 
-static void read_watch_cb(int fd, void* d) { 
-	/* E_DEBUG(E_STRLOC ": read_watch_cb()\n"); */
-
-	EdbusConnImpl* dc = (EdbusConnImpl*)d;
-	E_ASSERT(dc != NULL);
-	E_ASSERT(dc->watch_list != NULL);
-
-	WatchListIter it = dc->watch_list->begin(), it_end = dc->watch_list->end();
-	while(it != it_end) {
-		if(dbus_watch_get_fd(*it) == fd && dbus_watch_get_enabled(*it)) {
-			if(!dbus_watch_handle(*it, DBUS_WATCH_READABLE))
-				E_WARNING(E_STRLOC ": Out of memory\n");
-			break;
-		}
-		++it;
+/* AddMatch on the bus daemon */
+static bool add_match(EdbusConnImpl *dc, const char *rule) {
+	sd_bus_error e = SD_BUS_ERROR_NULL;
+	int r = sd_bus_call_method(dc->bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+	                           "AddMatch", &e, NULL, "s", rule);
+	if(r < 0) {
+		E_WARNING(E_STRLOC ": Adding match '%s' failed: %s\n", rule, e.message ? e.message : strerror(-r));
+		set_error(dc, &e);
 	}
 
-	/*
-	 * Check if there are more incomming data and process them. Note that 
-	 * dbus_connection_dispatch() call will also remove data from queue. 
-	 * This means that (here) timer will not be installed if only one unprocessed
-	 * message is in queue; opposite, after installment it will process the rest
-	 * of the messages without interrupting read_watch_cb() flow.
-	 *
-	 * If this is not set (e.g. all data are processed here), we can miss initial
-	 * (or later) messages that are sent to us. Also, timer will be triggered faster
-	 * as it can (seems that 0.5 as timer value misses some data...).
-	 */
-	if(dbus_connection_dispatch(dc->conn) == DBUS_DISPATCH_DATA_REMAINS)
-		edbus_dispatch_status(dc->conn, DBUS_DISPATCH_DATA_REMAINS, dc);
+	sd_bus_error_free(&e);
+	schedule_processing(dc);
+	return r >= 0;
 }
-
-static void write_watch_cb(int fd, void* d) { 
-	/* E_DEBUG(E_STRLOC ": write_watch_cb()\n"); */
-
-	EdbusConnImpl* dc = (EdbusConnImpl*)d;
-	E_ASSERT(dc != NULL);
-	E_ASSERT(dc->watch_list != NULL);
-
-	WatchListIter it = dc->watch_list->begin(), it_end = dc->watch_list->end();
-	while(it != it_end) { 
-		if(dbus_watch_get_fd(*it) == fd && dbus_watch_get_enabled(*it)) {
-			if(!dbus_watch_handle(*it, DBUS_WATCH_WRITABLE))
-				E_WARNING(E_STRLOC ": Out of memory\n");
-			break;
-		}
-		++it;
-	}
-}
-
-/* 'd' is the DBusTimeout itself, so a connection can have several */
-static void timeout_cb(void* d) {
-	DBusTimeout* timeout = (DBusTimeout*)d;
-	E_ASSERT(timeout != NULL);
-
-	dbus_timeout_handle(timeout);
-}
-
-static dbus_bool_t edbus_add_watch(DBusWatch* watch, void* d) {
-	E_ASSERT(watch != NULL);
-
-	/* 
-	 * check if watch is enabled since dbus_watch_handle() can't be used
-	 * on as connection will not be ready to handle this watch yet
-	 */
- 	if(!dbus_watch_get_enabled(watch))
-		return 1;
-
-	EdbusConnImpl* dc = (EdbusConnImpl*)d;
-	E_ASSERT(dc != NULL);
-	E_ASSERT(dc->watch_list != NULL);
-
-	int fd = dbus_watch_get_fd(watch);
-	int flags = dbus_watch_get_flags(watch);
-
-	dc->watch_list->push_back(watch);
-
-	if(flags & DBUS_WATCH_READABLE)
-		Fl::add_fd(fd, FL_READ, read_watch_cb, d);
-
-	if(flags & DBUS_WATCH_WRITABLE)
-		Fl::add_fd(fd, FL_WRITE, write_watch_cb, d);
-
-	return 1;
-}
-
-static void edbus_remove_watch(DBusWatch* watch, void* d) {
-	E_ASSERT(watch != NULL);
-
-	EdbusConnImpl* dc = (EdbusConnImpl*)d;
-	E_ASSERT(dc != NULL);
-	E_ASSERT(dc->watch_list != NULL);
-
-	/* E_DEBUG(E_STRLOC ": removing watch\n"); */
-
-	int fd = dbus_watch_get_fd(watch);
-	int flags = dbus_watch_get_flags(watch);
-
-	if(flags & DBUS_WATCH_READABLE)
-		Fl::remove_fd(fd, FL_READ);
-
-	if(flags & DBUS_WATCH_WRITABLE)
-		Fl::remove_fd(fd, FL_WRITE);
-
-	WatchListIter it = dc->watch_list->begin(), it_end = dc->watch_list->end();
-	while(it != it_end) {
-		if(*it == watch) {
-			dc->watch_list->erase(it);
-			break;
-		}
-		++it;
-	}
-}
-
-static void edbus_toggle_watch(DBusWatch* watch, void* data) {
-	E_ASSERT(watch != NULL);
-
-	if(dbus_watch_get_enabled(watch))
-		edbus_add_watch(watch, data);
-	else
-		edbus_remove_watch(watch, data);
-}
-
-static dbus_bool_t edbus_add_timeout(DBusTimeout* timeout, void* data) {
-	E_ASSERT(timeout != NULL);
-
-	if(!dbus_timeout_get_enabled(timeout))
-		return 1;
-
-	/* D-Bus interval is in milliseconds, FLTK wants seconds (it was an integer division, so 0) */
-	double interval = dbus_timeout_get_interval(timeout) / 1000.0;
-
-	Fl::add_timeout(interval, timeout_cb, timeout);
-	return 1;
-}
-
-static void edbus_remove_timeout(DBusTimeout* timeout, void* data) {
-	E_ASSERT(timeout != NULL);
-	Fl::remove_timeout(timeout_cb, timeout);
-}
-
-static void edbus_toggle_timeout(DBusTimeout* timeout, void* data) {
-	E_ASSERT(timeout != NULL);
-
-	/* the interval may have changed: always remove the old one first */
-	edbus_remove_timeout(timeout, data);
-
-	if(dbus_timeout_get_enabled(timeout))
-		edbus_add_timeout(timeout, data);
-}
-
-static void edbus_wakeup_main(void*) {
-	/* Not used */
-}
-
 
 EdbusConnection::EdbusConnection() : dc(NULL) {
 }
@@ -322,265 +178,177 @@ EdbusConnection::~EdbusConnection() {
 
 void EdbusConnection::setup_filter(void) {
 	E_ASSERT(dc != NULL);
-	E_ASSERT(dc->conn != NULL);
+	E_ASSERT(dc->bus != NULL);
 
-	DBusError err;
-	dbus_error_init(&err);
+	/* without explicit matches, listen to every signal */
+	if(dc->signal_matches == 0 && !add_match(dc, "type='signal'"))
+		return;
 
-	/* if we didn't registered any signal match, match everything */
-	if(dc->signal_matches == 0) {
-		dbus_bus_add_match(dc->conn, "type='signal'", &err);
-
-		if(dbus_error_is_set(&err)) {
-			E_WARNING(E_STRLOC ": Signal match failed: %s, %s\n", err.name, err.message);
-			dbus_error_free(&err);
-			return;
+	if(dc->method_matches == 0) {
+		const char *name = unique_name();
+		if(name) {
+			std::string rule = std::string("destination='") + name + "'";
+			if(!add_match(dc, rule.c_str()))
+				return;
+		} else {
+			E_WARNING(E_STRLOC ": Unable to get unique name\n");
 		}
 	}
 
-	/* if we didn't registered any method match, match everything */
-	if(dc->method_matches == 0) {
-		const char* name = unique_name();
-		if(name) {
-			char buff[DBUS_MAXIMUM_MATCH_RULE_LENGTH];
-			snprintf(buff, sizeof(buff), "destination='%s'", name);
-
-			dbus_bus_add_match(dc->conn, buff, &err);
-
-			if(dbus_error_is_set(&err)) {
-				E_WARNING(E_STRLOC ": Destination match failed: %s, %s\n", err.name, err.message);
-				dbus_error_free(&err);
-				return;
-			}
-		} else
-			E_WARNING(E_STRLOC ": Unable to get unique name\n");
-	}
-
-	if(!dc->filter_added) {
-		dbus_connection_add_filter(dc->conn, edbus_signal_filter, dc, 0);
-		dc->filter_added = true;
+	if(!dc->filter) {
+		int r = sd_bus_add_filter(dc->bus, &dc->filter, edbus_filter, dc);
+		if(r < 0)
+			E_WARNING(E_STRLOC ": Unable to install the message filter: %s\n", strerror(-r));
 	}
 }
 
 bool EdbusConnection::connect(EdbusConnectionType ctype) {
-	if(dc == NULL) {
+	if(!dc)
 		dc = new EdbusConnImpl;
-		dc->conn = NULL;
-		dc->err = NULL;
+	else if(dc->bus)
+		disconnect();
 
-		dc->signal_cb = NULL;
-		dc->signal_cb_data = NULL;
+	/* a new, private connection each time (sd_bus_open_*, not the shared sd_bus_default_*) */
+	int r = (ctype == EDBUS_SYSTEM) ? sd_bus_open_system(&dc->bus) : sd_bus_open_user(&dc->bus);
 
-		dc->method_call_cb = NULL;
-		dc->method_call_cb_data = NULL;
-
-		dc->watch_list = NULL;
-		dc->timeout = NULL;
-		dc->filter_added = false;
-
-		dc->signal_matches = dc->method_matches = 0;
-	}
-
-	DBusBusType type;
-	DBusError err;
-	dbus_error_init(&err);
-
-	switch(ctype) {
-		case EDBUS_SYSTEM:
-			type = DBUS_BUS_SYSTEM;
-			break;
-		case EDBUS_SESSION:
-		default:
-			type = DBUS_BUS_SESSION;
-			break;
-	}
-
-	/*
-	 * A private connection for every EdbusConnection object: dbus_bus_get() returned the one
-	 * connection shared by the whole process, so two objects (e.g. a service and a temporary
-	 * object that sends a signal) installed their FLTK listeners and filters on the same socket,
-	 * and destroying one removed the other's listener and left its filter with a dangling pointer.
-	 */
-	dc->conn = dbus_bus_get_private(type, &err);
-
-	if(dbus_error_is_set(&err)) {
-		E_WARNING(E_STRLOC ": Connection error: %s\n", err.message);
-
-		copy_error(&err, dc);
-		dbus_error_free(&err);
-	}
-
-	if(dc->conn == NULL)
+	if(r < 0) {
+		E_WARNING(E_STRLOC ": Connection error: %s\n", strerror(-r));
+		set_errno_error(dc, r);
+		dc->bus = NULL;
 		return false;
+	}
 
 	return true;
 }
 
 void EdbusConnection::disconnect(void) {
-	E_RETURN_IF_FAIL(dc != NULL);
-	E_RETURN_IF_FAIL(dc->conn != NULL);
+	/* nothing to do if never connected or already disconnected (the destructor calls it too) */
+	if(!dc || !dc->bus)
+		return;
 
-	/* unhook from FLTK while dc is still valid; libdbus calls the remove functions for us */
-	if(dc->watch_list) {
-		dbus_connection_set_dispatch_status_function(dc->conn, NULL, NULL, NULL);
-		dbus_connection_set_watch_functions(dc->conn, NULL, NULL, NULL, NULL, NULL);
-		dbus_connection_set_timeout_functions(dc->conn, NULL, NULL, NULL, NULL, NULL);
-		Fl::remove_timeout(dispatch_cb, dc);
+	if(dc->fltk_fd >= 0) {
+		Fl::remove_fd(dc->fltk_fd);
+		dc->fltk_fd = -1;
 	}
+	Fl::remove_timeout(process_cb, dc);
 
-	/* libdbus aborts when asked to remove a filter that was never added */
-	if(dc->filter_added) {
-		dbus_connection_remove_filter(dc->conn, edbus_signal_filter, dc);
-		dc->filter_added = false;
-	}
+	dc->filter = sd_bus_slot_unref(dc->filter);
+	dc->bus = sd_bus_flush_close_unref(dc->bus);
 
-	/* the connection is private (see connect()), so it has to be closed before the last unref */
-	dbus_connection_close(dc->conn);
-	dbus_connection_unref(dc->conn);
+	delete dc->err;
+	dc->err = NULL;
 
-	dc->conn = NULL;
-
-	if(dc->err) {
-		delete dc->err;
-		dc->err = NULL;
-	}
-
-	/* TODO: does this needs to be nulled ? */
 	dc->signal_cb = NULL;
 	dc->signal_cb_data = NULL;
-
 	dc->method_call_cb = NULL;
 	dc->method_call_cb_data = NULL;
 
-	dc->object_list.clear();
-
+	dc->objects.clear();
 	dc->signal_matches = dc->method_matches = 0;
-
-	/* remove all FLTK notifiers so we can reuse EdbusConnection object again */
-	if(dc->watch_list) {
-		int fd;
-		WatchListIter it = dc->watch_list->begin(), it_end = dc->watch_list->end();
-
-		while(it != it_end) {
-			fd = dbus_watch_get_fd(*it);
-			Fl::remove_fd(fd);
-			++it;
-		}
-
-		dc->watch_list->clear();
-		delete dc->watch_list;
-		dc->watch_list = NULL;
-	}
-
-	dc->timeout = NULL;
 }
 
 bool EdbusConnection::connected(void) {
 	E_RETURN_VAL_IF_FAIL(dc != NULL, false);
-	E_RETURN_VAL_IF_FAIL(dc->conn != NULL, false);
+	E_RETURN_VAL_IF_FAIL(dc->bus != NULL, false);
 
-	if(dbus_connection_get_is_connected(dc->conn) != TRUE)
-		return false;
-	return true;
+	return sd_bus_is_open(dc->bus) > 0;
 }
 
 bool EdbusConnection::send(const EdbusMessage& content) {
 	E_RETURN_VAL_IF_FAIL(dc != NULL, false);
-	E_RETURN_VAL_IF_FAIL(dc->conn != NULL, false);
+	E_RETURN_VAL_IF_FAIL(dc->bus != NULL, false);
 
-	bool ret;
-	dbus_uint32_t serial;
-
-	DBusMessage* msg = content.to_dbus_message();
-	if(!msg) {
-		E_WARNING(E_STRLOC ": Can't convert to DBusMessage\n");
+	sd_bus_message *m = NULL;
+	int r = content.to_sd_message(dc->bus, &m);
+	if(r < 0) {
+		E_WARNING(E_STRLOC ": Can't create the message: %s\n", strerror(-r));
 		return false;
 	}
 
-	if(!dbus_connection_send(dc->conn, msg, &serial)) {
-		E_WARNING(E_STRLOC ": Message sending failed\n");
-		ret = false;
-	} else
-		ret = true;
+	/* with a cookie, method calls are sent expecting a reply, as libdbus did */
+	uint64_t cookie;
+	r = sd_bus_send(dc->bus, m, &cookie);
+	sd_bus_message_unref(m);
 
-	dbus_connection_flush(dc->conn);
-	return ret;
+	if(r < 0) {
+		E_WARNING(E_STRLOC ": Message sending failed: %s\n", strerror(-r));
+		return false;
+	}
+
+	sd_bus_flush(dc->bus);
+	return true;
 }
 
 bool EdbusConnection::send_with_reply_and_block(const EdbusMessage& content, int timeout_ms, EdbusMessage& ret) {
 	E_RETURN_VAL_IF_FAIL(dc != NULL, false);
-	E_RETURN_VAL_IF_FAIL(dc->conn != NULL, false);
+	E_RETURN_VAL_IF_FAIL(dc->bus != NULL, false);
 
-	DBusMessage* reply, *msg;
-	DBusError err;
-
-	dbus_error_init(&err);
-
-	msg = content.to_dbus_message();
-	if(!msg) {
-		E_WARNING(E_STRLOC ": Can't convert to DBusMessage\n");
+	sd_bus_message *m = NULL, *reply = NULL;
+	int r = content.to_sd_message(dc->bus, &m);
+	if(r < 0) {
+		E_WARNING(E_STRLOC ": Can't create the message: %s\n", strerror(-r));
+		set_errno_error(dc, r);
 		return false;
 	}
 
-	reply = dbus_connection_send_with_reply_and_block(dc->conn, msg, timeout_ms, &err);
+	sd_bus_error e = SD_BUS_ERROR_NULL;
+	/* a negative timeout meant "the default" in libdbus; 0 is the sd-bus default */
+	uint64_t usec = timeout_ms > 0 ? (uint64_t)timeout_ms * 1000 : 0;
 
-	if(dbus_error_is_set(&err)) {
-		E_WARNING(E_STRLOC ": Sending error: %s, %s\n", err.name, err.message);
+	r = sd_bus_call(dc->bus, m, usec, &e, &reply);
+	sd_bus_message_unref(m);
+	schedule_processing(dc);
 
-		copy_error(&err, dc);
-		dbus_error_free(&err);
+	if(r < 0) {
+		if(!sd_bus_error_is_set(&e))
+			sd_bus_error_set_errno(&e, r);
+
+		E_WARNING(E_STRLOC ": Sending error: %s, %s\n", e.name, e.message ? e.message : "");
+		set_error(dc, &e);
+		sd_bus_error_free(&e);
 		return false;
 	}
 
-	ret.from_dbus_message(reply);
+	ret.from_sd_message(reply);
+	sd_bus_message_unref(reply);
+	sd_bus_error_free(&e);
 	return true;
 }
 
 bool EdbusConnection::request_name(const char* name, int mode) {
 	E_RETURN_VAL_IF_FAIL(dc != NULL, false);
-	E_RETURN_VAL_IF_FAIL(dc->conn != NULL, false);
-
+	E_RETURN_VAL_IF_FAIL(dc->bus != NULL, false);
 	E_ASSERT(mode >= 0 && "Invalid 'mode' value");
 
-	int flags = 0;
-	bool ret = false;
-
-	/* mixing them have no much sense */
-	if(mode & EDBUS_NAME_NO_REPLACE)
-		flags = 0;
-	else {
+	uint64_t flags = 0;
+	if(!(mode & EDBUS_NAME_NO_REPLACE)) {
 		if(mode & EDBUS_NAME_ALLOW_REPLACE)
-			flags |= DBUS_NAME_FLAG_ALLOW_REPLACEMENT;
-
+			flags |= SD_BUS_NAME_ALLOW_REPLACEMENT;
 		if(mode & EDBUS_NAME_REPLACE_EXISTING)
-			flags |= DBUS_NAME_FLAG_REPLACE_EXISTING;
+			flags |= SD_BUS_NAME_REPLACE_EXISTING;
 	}
 
-	DBusError err;
-	dbus_error_init(&err);
+	/* without SD_BUS_NAME_QUEUE it fails unless we become the primary owner */
+	int r = sd_bus_request_name(dc->bus, name, flags);
+	schedule_processing(dc);
 
-	/* see if we got the name */
-	if(dbus_bus_request_name(dc->conn, name, flags, &err) == DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER)
-		ret = true;
-	else
-		ret = false;
-
-	if(dbus_error_is_set(&err)) {
-		E_WARNING(E_STRLOC ": Name request error: %s, %s\n", err.name, err.message);
-
-		copy_error(&err, dc);
-		dbus_error_free(&err);
-		ret = false;
+	if(r < 0) {
+		E_WARNING(E_STRLOC ": Name request error for %s: %s\n", name, strerror(-r));
+		set_errno_error(dc, r);
+		return false;
 	}
 
-	return ret;
+	return true;
 }
 
 const char* EdbusConnection::unique_name(void) {
 	E_RETURN_VAL_IF_FAIL(dc != NULL, NULL);
-	E_RETURN_VAL_IF_FAIL(dc->conn != NULL, NULL);
+	E_RETURN_VAL_IF_FAIL(dc->bus != NULL, NULL);
 
-	return dbus_bus_get_unique_name(dc->conn);
+	const char *n = NULL;
+	if(sd_bus_get_unique_name(dc->bus, &n) < 0)
+		return NULL;
+	return n;
 }
 
 void EdbusConnection::signal_callback(EdbusCallback cb, void* data) {
@@ -599,116 +367,92 @@ void EdbusConnection::method_callback(EdbusCallback cb, void* data) {
 
 void EdbusConnection::add_signal_match(const char* path, const char* interface, const char* name) {
 	E_RETURN_IF_FAIL(dc != NULL);
-	E_RETURN_IF_FAIL(dc->conn != NULL);
+	E_RETURN_IF_FAIL(dc->bus != NULL);
 
-	DBusError err;
-	dbus_error_init(&err);
-
-	char buff[DBUS_MAXIMUM_MATCH_RULE_LENGTH];
-	snprintf(buff, sizeof(buff), "type='signal',path='%s',interface='%s',member='%s'", path, interface, name);
-
-	dbus_bus_add_match(dc->conn, buff, &err);
-	if(dbus_error_is_set(&err)) {
-		E_WARNING(E_STRLOC ": Adding signal match failed: %s, %s\n", err.name, err.message);
-		dbus_error_free(&err);
-		return;
-	}
-
-	dc->signal_matches++;
+	std::string rule = std::string("type='signal',path='") + path + "',interface='" + interface +
+	                   "',member='" + name + "'";
+	if(add_match(dc, rule.c_str()))
+		dc->signal_matches++;
 }
 
 void EdbusConnection::add_method_match(const char* path, const char* interface, const char* name) {
 	E_RETURN_IF_FAIL(dc != NULL);
-	E_RETURN_IF_FAIL(dc->conn != NULL);
+	E_RETURN_IF_FAIL(dc->bus != NULL);
 
-	const char* u = unique_name();
-	if(!u)
-		return;
+	const char *u = unique_name();
+	if(!u) return;
 
-	DBusError err;
-	dbus_error_init(&err);
-
-	char buff[DBUS_MAXIMUM_MATCH_RULE_LENGTH];
-	snprintf(buff, sizeof(buff), "destination='%s',path='%s',interface='%s',member='%s'", u, path, interface, name);
-
-	dbus_bus_add_match(dc->conn, buff, &err);
-
-	if(dbus_error_is_set(&err)) {
-		E_WARNING(E_STRLOC ": Adding method match failed: %s, %s\n", err.name, err.message);
-		dbus_error_free(&err);
-		return;
-	}
-
-	dc->method_matches++;
+	std::string rule = std::string("destination='") + u + "',path='" + path + "',interface='" + interface +
+	                   "',member='" + name + "'";
+	if(add_match(dc, rule.c_str()))
+		dc->method_matches++;
 }
 
 void EdbusConnection::register_object(const char* path) {
 	E_RETURN_IF_FAIL(dc != NULL);
-	E_RETURN_IF_FAIL(dc->conn != NULL);
+	E_RETURN_IF_FAIL(dc->bus != NULL);
 
 	E_ASSERT(path != NULL);
 	E_ASSERT(EdbusObjectPath::valid_path(path) && "Got invalid object path");
 
-	if(!have_registered_object(dc, path))
-		dc->object_list.push_back(path);
+	for(const std::string &o : dc->objects)
+		if(o == path) return;
+	dc->objects.push_back(path);
 }
 
 void EdbusConnection::unregister_object(const char* path) {
 	E_RETURN_IF_FAIL(dc != NULL);
-	E_RETURN_IF_FAIL(dc->conn != NULL);
+	E_RETURN_IF_FAIL(dc->bus != NULL);
 
 	E_ASSERT(path != NULL);
 	E_ASSERT(EdbusObjectPath::valid_path(path) && "Got invalid object path");
 
-	if(dc->object_list.empty())
-		return;
-
-	ObjectPathListIter it = dc->object_list.begin(), it_end = dc->object_list.end();
-	for(; it != it_end; ++it) {
-		if(strcmp(*it, path) == 0) {
-			dc->object_list.erase(it);
-			break;
-		}
-	}
+	dc->objects.remove(path);
 }
 
 void EdbusConnection::setup_listener_with_fltk(void) {
 	E_RETURN_IF_FAIL(dc != NULL);
-	E_RETURN_IF_FAIL(dc->conn != NULL);
+	E_RETURN_IF_FAIL(dc->bus != NULL);
 
 	setup_filter();
 
-	/* allocate our watch list */
-	dc->watch_list = new WatchList;
+	if(dc->fltk_fd < 0) {
+		dc->fltk_fd = sd_bus_get_fd(dc->bus);
+		if(dc->fltk_fd < 0) {
+			E_WARNING(E_STRLOC ": Unable to get the connection socket\n");
+			return;
+		}
+		Fl::add_fd(dc->fltk_fd, FL_READ, fd_cb, dc);
+	}
 
-	dbus_connection_set_watch_functions(dc->conn, edbus_add_watch, edbus_remove_watch, edbus_toggle_watch, dc, 0);
-	dbus_connection_set_timeout_functions(dc->conn, edbus_add_timeout, edbus_remove_timeout, 
-			edbus_toggle_timeout, dc, 0);
-	dbus_connection_set_wakeup_main_function(dc->conn, edbus_wakeup_main, 0, 0);
-	dbus_connection_set_dispatch_status_function(dc->conn, edbus_dispatch_status, dc, 0);
-
-	/* anything already queued (e.g. NameAcquired after request_name()) */
-	edbus_dispatch_status(dc->conn, dbus_connection_get_dispatch_status(dc->conn), dc);
+	/* whatever arrived before */
+	schedule_processing(dc);
 }
 
 void EdbusConnection::setup_listener(void) {
 	E_RETURN_IF_FAIL(dc != NULL);
-	E_RETURN_IF_FAIL(dc->conn != NULL);
+	E_RETURN_IF_FAIL(dc->bus != NULL);
 
 	setup_filter();
 }
 
-int EdbusConnection::wait(int timout_ms) {
+int EdbusConnection::wait(int timeout_ms) {
 	E_RETURN_VAL_IF_FAIL(dc != NULL, 0);
-	E_RETURN_VAL_IF_FAIL(dc->conn != NULL, 0);
+	E_RETURN_VAL_IF_FAIL(dc->bus != NULL, 0);
 
-	return dbus_connection_read_write_dispatch(dc->conn, timout_ms);
+	/* like dbus_connection_read_write_dispatch(): dispatch, or wait and dispatch; false once disconnected */
+	int r = sd_bus_process(dc->bus, NULL);
+	if(r < 0) return 0;
+	if(r > 0) return 1;
+
+	r = sd_bus_wait(dc->bus, timeout_ms < 0 ? (uint64_t)-1 : (uint64_t)timeout_ms * 1000);
+	if(r < 0) return 0;
+
+	return sd_bus_process(dc->bus, NULL) >= 0;
 }
 
 EdbusError* EdbusConnection::error(void) {
 	E_RETURN_VAL_IF_FAIL(dc != NULL, NULL);
-	E_RETURN_VAL_IF_FAIL(dc->conn != NULL, NULL);
-
 	return dc->err;
 }
 

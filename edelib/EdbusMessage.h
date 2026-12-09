@@ -26,7 +26,8 @@
 #include <list>
 #include "EdbusData.h"
 
-struct DBusMessage;
+struct sd_bus;
+struct sd_bus_message;
 
 namespace edelib {
 
@@ -106,12 +107,14 @@ struct EdbusMessageImpl;
 class EDELIB_API EdbusMessage {
 private:
 	friend class EdbusConnection;
+	friend struct EdbusMessageAccess;
 
 	EdbusMessageImpl* dm;
 	std::list<EdbusData> msg_content;
 
-	void from_dbus_message(DBusMessage* m);
-	DBusMessage* to_dbus_message(void) const;
+	/* conversions to and from sd-bus messages, used by EdbusConnection */
+	void from_sd_message(sd_bus_message* m);
+	int to_sd_message(sd_bus* bus, sd_bus_message** ret) const;
 
 	E_DISABLE_CLASS_COPY(EdbusMessage)
 public:
@@ -132,11 +135,6 @@ public:
 	 */
 	EdbusMessage() : dm(NULL) { }
 
-	/**
-	 * Create an EdbusMessage from DBusMessage. This is used to simplify
-	 * internals and you should not use it directly.
-	 */
-	EdbusMessage(DBusMessage* msg);
 
 	/**
 	 * Clears internal data

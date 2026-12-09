@@ -23,7 +23,6 @@
 
 #include "edelib-global.h"
 
-struct DBusError;
 
 namespace edelib {
 
@@ -83,9 +82,10 @@ public:
 	~EdbusError();
 
 	/**
-	 * Create error object from DBusError
+	 * Create error object from a D-Bus error name (e.g. org.freedesktop.DBus.Error.Failed) and
+	 * its message; the type is found from the name
 	 */
-	EdbusError(const DBusError* err);
+	EdbusError(const char* name, const char* message);
 
 	/**
 	 * Create error object from another object

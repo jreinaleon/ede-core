@@ -6,6 +6,6 @@ includedir=${prefix}/include
 Name: edelib-dbus
 Description: EDE D-BUS library
 Version: @EDELIB_API_VERSION@
-Requires: edelib dbus-1
+Requires: edelib libsystemd
 Libs: -L${libdir} -ledelib_dbus
 Cflags: -I${includedir}

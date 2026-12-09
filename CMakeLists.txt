@@ -68,14 +68,10 @@ int main(void) { a("x"); return 0; }
 ]=] HAVE_GNUC_VARARGS)
 endif()
 
-pkg_check_modules(DBUS IMPORTED_TARGET dbus-1)
+# D-Bus support (edelib_dbus) is built on sd-bus from libsystemd
+pkg_check_modules(DBUS IMPORTED_TARGET libsystemd>=221)
 if(DBUS_FOUND)
   set(HAVE_DBUS 1)
-  set(CMAKE_REQUIRED_INCLUDES ${DBUS_INCLUDE_DIRS})
-  set(CMAKE_REQUIRED_LIBRARIES ${DBUS_LINK_LIBRARIES})
-  check_symbol_exists(dbus_watch_get_unix_fd dbus/dbus.h HAVE_DBUS_WATCH_GET_UNIX_FD)
-  unset(CMAKE_REQUIRED_INCLUDES)
-  unset(CMAKE_REQUIRED_LIBRARIES)
 endif()
 
 find_program(FLTK_CONFIG fltk-config)
@@ -166,7 +162,7 @@ if(EDELIB_BUILD_TESTS AND TARGET edelib_gui)
     regex.cpp color.cpp xml.cpp mime.cpp temp_file.cpp functional.cpp run.cpp
     labwc.cpp icontheme.cpp run_tests.cpp)
   if(TARGET edelib_dbus)
-    list(APPEND EDELIB_TEST_SOURCES dbus.cpp)
+    list(APPEND EDELIB_TEST_SOURCES dbus.cpp dbus_roundtrip.cpp)
   endif()
   list(TRANSFORM EDELIB_TEST_SOURCES PREPEND ${PROJECT_SOURCE_DIR}/test/)
 
@@ -193,7 +189,7 @@ if(EDELIB_BUILD_TESTS AND TARGET edelib_gui)
   add_test(NAME edelib COMMAND run_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR}/test)
 endif()
 
-message(STATUS "edelib ${PROJECT_VERSION}: gui=${FLTK_CONFIG} dbus=${DBUS_FOUND}")
+message(STATUS "edelib ${PROJECT_VERSION}: gui=${FLTK_CONFIG} dbus (sd-bus)=${DBUS_FOUND}")
 
 include(cmake/install-pc.cmake)
 include(cmake/install-headers.cmake)

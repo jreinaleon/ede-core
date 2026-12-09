@@ -8,8 +8,9 @@ To build the library you will need the following tools and libraries:
  * C++ compiler with C++23 support (tested with GCC 13)
  * CMake
  * pkg-config
- * FLTK 1.3.x (including FLTK prerequisites)
- * D-BUS
+ * FLTK 1.4.x (including FLTK prerequisites)
+ * PCRE2 and pugixml
+ * libsystemd (sd-bus), for the D-Bus library (edelib-dbus)
  * Doxygen (optional, for building the API documentation)
 
 FLTK library can be obtained from http://www.fltk.org.
