@@ -99,21 +99,21 @@ configure_file(edelib/Version.h.in ${PROJECT_BINARY_DIR}/edelib/Version.h @ONLY)
 set(EDELIB_SOURCES
   src/Missing.c src/Debug.c src/Color.cpp src/Config.cpp
   src/DateTime.cpp src/DesktopFile.cpp src/Directory.cpp src/File.cpp src/FileTest.cpp
-  src/IconTheme.cpp src/LabwcSession.cpp src/Listener.cpp src/MimeType.cpp src/Nls.cpp src/Pty.cpp
-  src/PtyProcess.cpp src/Regex.cpp src/Resource.cpp src/Run.cpp
-  src/Sipc.cpp src/StrUtil.cpp src/TempFile.cpp src/TiXml.cpp
+  src/IconTheme.cpp src/LabwcSession.cpp src/MimeType.cpp src/Nls.cpp
+  src/Regex.cpp src/Resource.cpp src/Run.cpp
+  src/StrUtil.cpp src/TempFile.cpp src/TiXml.cpp
   src/TiXmlParser.cpp src/Util.cpp
   src/xdgmime/xdgmime.c src/xdgmime/xdgmimealias.c src/xdgmime/xdgmimecache.c
   src/xdgmime/xdgmimeglob.c src/xdgmime/xdgmimeicon.c src/xdgmime/xdgmimeint.c
   src/xdgmime/xdgmimemagic.c src/xdgmime/xdgmimeparent.c)
 
 set(EDELIB_GUI_SOURCES
-  src/AnimateBox.cpp src/DirWatch.cpp src/Ede.cpp src/ExpandableGroup.cpp
+  src/DirWatch.cpp src/Ede.cpp src/ExpandableGroup.cpp
   src/FontCache.cpp src/FontChooser.cpp src/ForeignCallback.cpp src/IconChooser.cpp
   src/IconLoader.cpp src/MenuBar.cpp src/MenuBase.cpp src/MenuButton.cpp
   src/MenuItem.cpp src/Menu_add.cpp src/Menu_global.cpp src/MenuTooltip.cpp
-  src/MessageBox.cpp src/SevenSeg.cpp
-  src/TableBase.cpp src/Window.cpp src/WindowUtils.cpp)
+  src/MessageBox.cpp
+  src/Window.cpp src/WindowUtils.cpp)
 
 set(EDELIB_DBUS_SOURCES
   src/EdbusConnection.cpp src/EdbusData.cpp src/EdbusDict.cpp src/EdbusError.cpp
@@ -163,7 +163,7 @@ if(EDELIB_BUILD_TESTS AND TARGET edelib_gui)
     UnitTest.cpp utest.cpp util.cpp missing.cpp strutil.cpp file.cpp file_test.cpp
     directory.cpp datetime.cpp conf.cpp resource.cpp desktopfile.cpp string.cpp
     regex.cpp color.cpp xml.cpp mime.cpp temp_file.cpp functional.cpp run.cpp
-    sipc.cpp labwc.cpp run_tests.cpp)
+    labwc.cpp run_tests.cpp)
   if(TARGET edelib_dbus)
     list(APPEND EDELIB_TEST_SOURCES dbus.cpp)
   endif()

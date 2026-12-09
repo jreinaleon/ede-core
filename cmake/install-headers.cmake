@@ -1,15 +1,15 @@
 # Install the headers (mirrors edelib/Jamfile)
 set(_hdr_core
   Color.h Config.h DateTime.h Debug.h DesktopFile.h Directory.h File.h
-  FileTest.h Functional.h IconTheme.h LabwcSession.h Listener.h  MimeType.h Missing.h
-  Namespace.h Nls.h Pty.h PtyProcess.h Regex.h Resource.h Run.h Sipc.h
+  FileTest.h Functional.h IconTheme.h LabwcSession.h MimeType.h Missing.h
+  Namespace.h Nls.h Regex.h Resource.h Run.h
    StrUtil.h TempFile.h TiXml.h Util.h for-each-macro.h edelib-global.h)
 
 set(_hdr_gui
-  AnimateBox.h DirWatch.h Ede.h ExpandableGroup.h FontCache.h FontChooser.h
+  DirWatch.h Ede.h ExpandableGroup.h FontCache.h FontChooser.h
   ForeignCallback.h IconChooser.h IconLoader.h MenuBar.h MenuBase.h MenuButton.h
-  MenuItem.h MenuTooltip.h MessageBox.h SevenSeg.h
-  TableBase.h Window.h WindowUtils.h)
+  MenuItem.h MenuTooltip.h MessageBox.h
+  Window.h WindowUtils.h)
 
 set(_hdr_dbus
   EdbusConnection.h EdbusContainer.h EdbusData.h EdbusDict.h EdbusError.h

@@ -15,7 +15,7 @@ In short, %edelib provides:
   - icon themes (edelib::IconTheme)
   - shared mime support (edelib::MimeType) and etc.
 - file monitor facility (edelib::DirWatch)
-- chatting with terminal processes (edelib::PtyProcess)
+- labwc session helpers (edelib/LabwcSession.h)
 - etc.
 
 As %edelib development is always in progress, you can check <a href="todo.html">TODO</a>
