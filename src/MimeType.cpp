@@ -21,7 +21,7 @@
 #include <string.h>  // strncmp
 
 #include <edelib/MimeType.h>
-#include <edelib/TiXml.h>
+#include <edelib/Xml.h>
 #include <edelib/Debug.h>
 #include <edelib/Util.h>
 #include <edelib/StrUtil.h>
@@ -91,33 +91,18 @@ const std::string& MimeType::comment(void) {
 
 	std::string path = p;
 	
-	TiXmlDocument doc(path.c_str());
-
-	if(!doc.LoadFile()) {
+	pugi::xml_document doc;
+	if(!xml_load_file(doc, path.c_str())) {
 		E_DEBUG(E_STRLOC ": MimeType::comment() %s malformed\n", path.c_str());
 		return mcmt;
 	}
 
-	TiXmlNode* el = doc.FirstChild("mime-type");
-
-	/*
-	 * First element which does not have "xml:lang" attribute
-	 * is default one. So hunt that one :)
-	 *
-	 * Btw. TinyXML does not handle XML namespaces and will return
-	 * "<namespace>:<attribute>" value. This is not big deal as long
-	 * as correctly fetch attribute values.
-	 */
-	for(el = el->FirstChildElement(); el; el = el->NextSibling()) {
-		if(strncmp(el->Value(), "comment", 7) == 0) {
-			// TODO: add locale here
-			if(!el->ToElement()->Attribute("xml:lang")) {
-				TiXmlText* data = el->FirstChild()->ToText();
-				if(data) {
-					mcmt = data->Value();
-					break;
-				}
-			}
+	/* the first <comment> without xml:lang is the untranslated one */
+	// TODO: add locale here
+	for(pugi::xml_node c : doc.child("mime-type").children("comment")) {
+		if(!c.attribute("xml:lang")) {
+			mcmt = c.text().get();
+			break;
 		}
 	}
 

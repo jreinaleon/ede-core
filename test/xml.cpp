@@ -1,35 +1,43 @@
 #include <stdio.h>
 #include <string.h>
-#include <edelib/TiXml.h>
-#include <edelib/edelib-global.h>
-#include <string.h>
 #include <string>
+#include <edelib/Xml.h>
 
 #include "UnitTest.h"
 
 EDELIB_NS_USE
 
-#define CCHARP(str)           ((const char*)str)
-#define STR_EQUAL(str1, str2) (strcmp(CCHARP(str1), CCHARP(str2)) == 0)
-
 UT_FUNC(XmlTest, "Test XML")
 {
-	TiXmlDocument doc("test.xml");
-	if(!doc.LoadFile()) {
-		UT_FAIL("No test.xml, but expected to be");
-		return;
-	}
+	pugi::xml_document doc;
+	UT_VERIFY( xml_load_file(doc, "test.xml") );
 
-	TiXmlNode *elem = doc.FirstChild("start");
-	for(elem = elem->FirstChildElement(); elem; elem = elem->NextSibling()) {
-		if(STR_EQUAL(elem->Value(), "node1")) {
-			const char* vv = elem->ToElement()->Attribute("param");
-			UT_VERIFY( STR_EQUAL(vv, "value1") );
-		}
+	pugi::xml_node start = doc.child("start");
+	UT_VERIFY( strcmp(start.child("node1").attribute("param").value(), "value1") == 0 );
+	UT_VERIFY( strcmp(start.child("node2").attribute("param").value(), "value2") == 0 );
 
-		if(STR_EQUAL(elem->Value(), "node2")) {
-			const char* vv = elem->ToElement()->Attribute("param");
-			UT_VERIFY( STR_EQUAL(vv, "value2") );
-		}
-	}
+	UT_VERIFY( !xml_load_file(doc, "this-file-does-not-exist.xml") );
+}
+
+UT_FUNC(XmlOldDeclaration, "Test XML with the old EDE declaration")
+{
+	/* "<? xml" was written by old EDE tools; it has to keep loading */
+	FILE *f = fopen("old-decl.xml", "w");
+	UT_VERIFY( f != NULL );
+	if(!f) return;
+	fputs("<? xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<ede-settings>\n"
+	      " <setting name=\"Fltk/Background\" type=\"color\" red=\"1\" green=\"2\" blue=\"3\" />\n"
+	      "</ede-settings>\n", f);
+	fclose(f);
+
+	pugi::xml_document doc;
+	UT_VERIFY( xml_load_file(doc, "old-decl.xml") );
+	UT_VERIFY( doc.child("ede-settings").child("setting").attribute("blue").as_int() == 3 );
+
+	/* and saving writes a valid declaration */
+	UT_VERIFY( xml_save_file(doc, "old-decl.xml") );
+	pugi::xml_document again;
+	UT_VERIFY( again.load_file("old-decl.xml") );
+	UT_VERIFY( again.child("ede-settings").child("setting").attribute("red").as_int() == 1 );
+	remove("old-decl.xml");
 }

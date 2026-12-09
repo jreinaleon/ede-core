@@ -27,6 +27,7 @@ include(CheckSymbolExists)
 include(CheckCSourceCompiles)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PCRE2 REQUIRED IMPORTED_TARGET libpcre2-8)
+pkg_check_modules(PUGIXML REQUIRED IMPORTED_TARGET pugixml)
 
 foreach(h inttypes.h memory.h pty.h stdint.h stdlib.h strings.h string.h sys/stat.h sys/types.h unistd.h libutil.h util.h libintl.h)
   string(TOUPPER "HAVE_${h}" v)
@@ -101,8 +102,8 @@ set(EDELIB_SOURCES
   src/DateTime.cpp src/DesktopFile.cpp src/Directory.cpp src/File.cpp src/FileTest.cpp
   src/IconTheme.cpp src/LabwcSession.cpp src/MimeType.cpp src/Nls.cpp
   src/Regex.cpp src/Resource.cpp src/Run.cpp
-  src/StrUtil.cpp src/TempFile.cpp src/TiXml.cpp
-  src/TiXmlParser.cpp src/Util.cpp
+  src/StrUtil.cpp src/TempFile.cpp
+  src/Util.cpp src/Xml.cpp
   src/xdgmime/xdgmime.c src/xdgmime/xdgmimealias.c src/xdgmime/xdgmimecache.c
   src/xdgmime/xdgmimeglob.c src/xdgmime/xdgmimeicon.c src/xdgmime/xdgmimeint.c
   src/xdgmime/xdgmimemagic.c src/xdgmime/xdgmimeparent.c)
@@ -127,7 +128,7 @@ function(edelib_common_settings tgt)
 endfunction()
 
 add_library(edelib ${EDELIB_SOURCES})
-target_link_libraries(edelib PUBLIC PkgConfig::PCRE2)
+target_link_libraries(edelib PUBLIC PkgConfig::PCRE2 PkgConfig::PUGIXML)
 edelib_common_settings(edelib)
 
 if(FLTK_CONFIG)

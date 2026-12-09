@@ -39,7 +39,7 @@
 #include <edelib/Debug.h>
 #include <edelib/Resource.h>
 #include <edelib/ForeignCallback.h>
-#include <edelib/TiXml.h>
+#include <edelib/Xml.h>
 
 #define DEFAULT_FONT_SIZE  12
 
@@ -64,24 +64,22 @@ static bool icon_theme_load_once(const char* theme) {
 	return true;
 }
 
-static bool read_color(TiXmlElement *e, unsigned char &r, unsigned char &g, unsigned char &b) {
-	int ir, ig, ib;
-	if(e->QueryIntAttribute("red", &ir) != TIXML_SUCCESS ||
-	   e->QueryIntAttribute("green", &ig) != TIXML_SUCCESS ||
-	   e->QueryIntAttribute("blue", &ib) != TIXML_SUCCESS)
+static bool read_color(pugi::xml_node e, unsigned char &r, unsigned char &g, unsigned char &b) {
+	pugi::xml_attribute ar = e.attribute("red"), ag = e.attribute("green"), ab = e.attribute("blue");
+	if(!ar || !ag || !ab)
 		return false;
 
-	r = (unsigned char)ir;
-	g = (unsigned char)ig;
-	b = (unsigned char)ib;
+	r = (unsigned char)ar.as_int();
+	g = (unsigned char)ag.as_int();
+	b = (unsigned char)ab.as_int();
 	return true;
 }
 
 /* applies one <setting> of ede-settings.conf; returns true if the window must be redrawn */
-static bool apply_setting(Window *win, TiXmlElement *e) {
-	const char *name = e->Attribute("name");
-	const char *type = e->Attribute("type");
-	if(!name || !type) return false;
+static bool apply_setting(Window *win, pugi::xml_node e) {
+	const char *name = e.attribute("name").value();
+	const char *type = e.attribute("type").value();
+	if(!*name || !*type) return false;
 
 	unsigned char r, g, b;
 
@@ -100,16 +98,16 @@ static bool apply_setting(Window *win, TiXmlElement *e) {
 	}
 
 	if(strcmp(type, "int") == 0 && strcmp(name, "Fltk/FontSize") == 0) {
-		int sz = DEFAULT_FONT_SIZE;
-		e->QueryIntAttribute("value", &sz);
+		int sz = e.attribute("value").as_int(DEFAULT_FONT_SIZE);
 		/* takes effect for widgets created afterwards; see the note in Window.h */
 		FL_NORMAL_SIZE = sz;
 		return true;
 	}
 
 	if(strcmp(type, "string") == 0) {
-		const char *v = e->Attribute("value");
-		if(!v) return false;
+		pugi::xml_attribute va = e.attribute("value");
+		if(!va) return false;
+		const char *v = va.value();
 
 		if(strcmp(name, "Fltk/Scheme") == 0) {
 			/* reloading is not needed because Fl::scheme() will do that for us */
@@ -128,14 +126,11 @@ void Window::reload_settings(void) {
 	std::string file = Resource::find_config("ede-settings");
 	if(file.empty()) return;
 
-	TiXmlDocument doc(file.c_str());
-	if(!doc.LoadFile()) return;
-
-	TiXmlNode *root = doc.FirstChild("ede-settings");
-	if(!root) return;
+	pugi::xml_document doc;
+	if(!xml_load_file(doc, file.c_str())) return;
 
 	bool changed = false;
-	for(TiXmlElement *e = root->FirstChildElement("setting"); e; e = e->NextSiblingElement("setting"))
+	for(pugi::xml_node e : doc.child("ede-settings").children("setting"))
 		changed |= apply_setting(this, e);
 
 	if(changed) redraw();

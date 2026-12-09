@@ -3,7 +3,7 @@ set(_hdr_core
   Color.h Config.h DateTime.h Debug.h DesktopFile.h Directory.h File.h
   FileTest.h Functional.h IconTheme.h LabwcSession.h MimeType.h Missing.h
   Namespace.h Nls.h Regex.h Resource.h Run.h
-   StrUtil.h TempFile.h TiXml.h Util.h for-each-macro.h edelib-global.h)
+   StrUtil.h TempFile.h Util.h Xml.h for-each-macro.h edelib-global.h)
 
 set(_hdr_gui
   DirWatch.h Ede.h ExpandableGroup.h FontCache.h FontChooser.h
