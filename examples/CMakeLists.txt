@@ -3,7 +3,7 @@
 # Examples that need the GUI library
 if(TARGET edelib_gui)
   foreach(_e egroup egroup2 icon_chooser font_chooser sevenseg dirwatch list_view
-             menu theme animate script_editor)
+             menu animate)
     add_executable(${_e} ${_e}.cpp)
     target_compile_options(${_e} PRIVATE ${FLTK_CXXFLAGS_LIST})
     target_link_libraries(${_e} PRIVATE edelib_gui)
