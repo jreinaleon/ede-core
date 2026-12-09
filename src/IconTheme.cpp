@@ -27,22 +27,31 @@
 #include <edelib/FileTest.h>
 #include <edelib/Missing.h>
 
+#include <climits>
+#include <cstdlib>
+#include <cstring>
+
 namespace edelib {
 
 /* Mandatory alternative theme if icon is not found in specified one */
 #define FALLBACK_THEME "hicolor"
 
-/* * Icon Theme Specification adds .svg too, but we do not support them for now */
+/* in the order the Icon Theme Specification asks for */
 static const char* icon_extensions[] = {
 	".png",
+	".svg",
 	".xpm",
 	0
 };
 
+enum IconDirType { ICON_DIR_FIXED, ICON_DIR_SCALABLE, ICON_DIR_THRESHOLD };
+
 struct IconDirInfo {
-	std::string      path;
-	int         size;
+	std::string path;
+	int         size, min_size, max_size, threshold;
+	IconDirType type;
 	IconContext context;
+	int         theme;   /* index of the theme (0 = the loaded one, then its parents) */
 };
 
 typedef std::list<std::string>                StrList;
@@ -52,7 +61,6 @@ typedef std::list<IconDirInfo>           DirList;
 typedef std::list<IconDirInfo>::iterator DirListIter;
 
 struct IconThemePrivate {
-	bool    fallback_visited;
 	bool    info_loaded;
 	std::string  curr_theme;
 	std::string  curr_theme_stylized;
@@ -60,6 +68,7 @@ struct IconThemePrivate {
 	std::string  curr_theme_example;
 	StrList theme_dirs;
 	DirList dirlist;
+	StrList loaded_themes;   /* every theme read, in lookup order; also stops inheritance loops */
 };
 
 static void list_append(StrList& from, StrList& to) {
@@ -101,13 +110,46 @@ static void init_base_dirs(StrList& dirs) {
 	dirs.push_back("/usr/share/pixmaps/");
 }
 
-static int check_size(int sz) {
-	if(sz < ICON_SIZE_TINY || sz > ICON_SIZE_ENORMOUS) {
-		/* got some unsupported size; return medium */
-		return ICON_SIZE_MEDIUM;
+/* Icon Theme Specification: DirectoryMatchesSize() */
+static bool dir_matches_size(const IconDirInfo &d, int sz) {
+	switch(d.type) {
+		case ICON_DIR_FIXED:    return d.size == sz;
+		case ICON_DIR_SCALABLE: return d.min_size <= sz && sz <= d.max_size;
+		default:                return d.size - d.threshold <= sz && sz <= d.size + d.threshold;
+	}
+}
+
+/* Icon Theme Specification: DirectorySizeDistance() */
+static int dir_size_distance(const IconDirInfo &d, int sz) {
+	int lo, hi;
+
+	switch(d.type) {
+		case ICON_DIR_FIXED:    return abs(d.size - sz);
+		case ICON_DIR_SCALABLE: lo = d.min_size; hi = d.max_size; break;
+		default:                lo = d.size - d.threshold; hi = d.size + d.threshold; break;
 	}
 
-	return sz;
+	if(sz < lo) return lo - sz;
+	if(sz > hi) return sz - hi;
+	return 0;
+}
+
+/* path of 'icon' in 'dir' with one of the known extensions (or as given), or empty */
+static std::string icon_in_dir(const std::string &dir, const char *icon, bool has_extension) {
+	std::string ret;
+
+	if(has_extension) {
+		ret = dir + E_DIR_SEPARATOR_STR + icon;
+		return file_test(ret.c_str(), FILE_TEST_IS_REGULAR) ? ret : std::string();
+	}
+
+	for(int i = 0; icon_extensions[i]; i++) {
+		ret = dir + E_DIR_SEPARATOR_STR + icon + icon_extensions[i];
+		if(file_test(ret.c_str(), FILE_TEST_IS_REGULAR))
+			return ret;
+	}
+
+	return std::string();
 }
 
 static IconContext figure_context(const std::string& ctx) {
@@ -141,6 +183,10 @@ static IconContext figure_context(const std::string& ctx) {
  * that theme; that applies too if inherited inherits another, and etc.
  */
 void IconTheme::load_theme(const char* name) {
+	/* each theme once: themes can inherit each other (and hicolor is inherited by all) */
+	for(const std::string &t : priv->loaded_themes)
+		if(t == name) return;
+
 	bool   found = false;
 	std::string index_path;
 	Config c;
@@ -164,6 +210,9 @@ void IconTheme::load_theme(const char* name) {
 
 	/* no 'index.theme' was found; we should quit */
 	if(!found) return;
+
+	int theme_index = (int)priv->loaded_themes.size();
+	priv->loaded_themes.push_back(name);
 
 	char *saved, *dirs = NULL;
 	unsigned int dirs_len;
@@ -203,7 +252,7 @@ void IconTheme::load_theme(const char* name) {
 		priv->info_loaded = true;
 	}
 
-	int         size;
+	int         size, scale;
 	IconContext context;
 	std::string      theme_subdir_path;
 
@@ -212,7 +261,26 @@ void IconTheme::load_theme(const char* name) {
 		str_trim(dl);
 
 		c.get(dl, "Size", size, 0);
-		size = check_size(size);
+		if(size <= 0) continue;
+
+		/* directories for HiDPI outputs (Scale = 2...) hold bigger images of the same nominal size */
+		c.get(dl, "Scale", scale, 1);
+		if(scale != 1) continue;
+
+		IconDirInfo inf;
+		inf.size = size;
+		inf.theme = theme_index;
+		c.get(dl, "MinSize", inf.min_size, size);
+		c.get(dl, "MaxSize", inf.max_size, size);
+		c.get(dl, "Threshold", inf.threshold, 2);
+
+		inf.type = ICON_DIR_THRESHOLD;
+		if(c.get(dl, "Type", buf, sizeof(buf))) {
+			if(strcmp(buf, "Fixed") == 0)
+				inf.type = ICON_DIR_FIXED;
+			else if(strcmp(buf, "Scalable") == 0)
+				inf.type = ICON_DIR_SCALABLE;
+		}
 
 		if(c.get(dl, "Context", buf, sizeof(buf)))
 			context = figure_context(buf);
@@ -236,12 +304,8 @@ void IconTheme::load_theme(const char* name) {
 			theme_subdir_path += dl;
 
 			if(file_test(theme_subdir_path.c_str(), FILE_TEST_IS_DIR)) {
-				IconDirInfo inf;
-
 				inf.path = theme_subdir_path;
 				inf.context = context;
-				inf.size = size;
-
 				priv->dirlist.push_back(inf);
 			}
 		}
@@ -259,13 +323,8 @@ void IconTheme::load_theme(const char* name) {
 	 */
 	if(c.get("Icon Theme", "Inherits", buf, sizeof(buf)))
 		read_inherits(buf);
-	else {
-		/* prevent infinite recursion */
-		if(!priv->fallback_visited) {
-			priv->fallback_visited = true;
-			load_theme(FALLBACK_THEME);
-		}
-	}
+
+
 }
 
 void IconTheme::read_inherits(const char* buf) {
@@ -287,12 +346,18 @@ void IconTheme::load(const char* name) {
 		clear();
 
 	priv = new IconThemePrivate;
-	priv->fallback_visited = false;
 	priv->info_loaded = false;
 	priv->curr_theme = name;
 
 	init_base_dirs(priv->theme_dirs);
 	load_theme(name);
+
+	/*
+	 * Fallbacks, each read only once: EDE's own theme, so EDE specific icons (and the old names
+	 * EDE uses) are still found with any other theme, then hicolor, the last fallback of every theme
+	 */
+	load_theme(IconTheme::default_theme_name());
+	load_theme(FALLBACK_THEME);
 }
 
 void IconTheme::clear(void) {
@@ -306,10 +371,7 @@ std::string IconTheme::find_icon(const char* icon, IconSizes sz, IconContext ctx
 	E_ASSERT(priv != NULL && "Did you call load() before this function?");
 	E_RETURN_VAL_IF_FAIL(priv->dirlist.size() > 0, "");
 
-	std::string ret; ret.reserve(64);
 	bool has_extension = false;
-
-	/* handle the case when icon has extension */
 	for(int i = 0; icon_extensions[i]; i++) {
 		if(str_ends(icon, icon_extensions[i])) {
 			has_extension = true;
@@ -317,83 +379,50 @@ std::string IconTheme::find_icon(const char* icon, IconSizes sz, IconContext ctx
 		}
 	}
 
-	/* check if icon has extension; this is error, but check that anyway */
-	DirListIter it = priv->dirlist.begin(), ite = priv->dirlist.end();
+	std::string ret;
+	int nthemes = (int)priv->loaded_themes.size();
 
-	/* ICON_CONTEXT_ANY means context is ignored, but also means slower lookup since all entries are searched */
-	for(; it != ite; ++it) {
-		if((*it).size == sz && ((*it).context == ctx || ctx == ICON_CONTEXT_ANY)) {
-			if(has_extension) {
-				ret = (*it).path;
-				ret += E_DIR_SEPARATOR_STR;
-				ret += icon;
+	/*
+	 * Icon Theme Specification, FindIconHelper(): in each theme (the chosen one, then its parents),
+	 * first a directory made for the requested size, then the closest size the theme has.
+	 * ICON_CONTEXT_ANY means the context is ignored.
+	 */
+	for(int t = 0; t < nthemes; t++) {
+		for(const IconDirInfo &d : priv->dirlist) {
+			if(d.theme != t || !dir_matches_size(d, sz)) continue;
+			if(ctx != ICON_CONTEXT_ANY && d.context != ctx) continue;
 
-				if(file_test(ret.c_str(), FILE_TEST_IS_REGULAR))
-					return ret;
-			} else {
-				for(int i = 0; icon_extensions[i]; i++) {
-					ret = (*it).path;
-					ret += E_DIR_SEPARATOR_STR;
-					ret += icon;
-					ret += icon_extensions[i];
+			ret = icon_in_dir(d.path, icon, has_extension);
+			if(!ret.empty()) return ret;
+		}
 
-					/* only check if exists; not too good, but we do not handle file opennings */
-					if(file_test(ret.c_str(), FILE_TEST_IS_REGULAR))
-						return ret;
-				}
+		std::string closest;
+		int min_distance = INT_MAX;
+
+		for(const IconDirInfo &d : priv->dirlist) {
+			if(d.theme != t) continue;
+			if(ctx != ICON_CONTEXT_ANY && d.context != ctx) continue;
+
+			int dist = dir_size_distance(d, sz);
+			if(dist >= min_distance) continue;
+
+			ret = icon_in_dir(d.path, icon, has_extension);
+			if(!ret.empty()) {
+				closest = ret;
+				min_distance = dist;
 			}
 		}
+
+		if(!closest.empty()) return closest;
 	}
 
-	/* the icon wasn't found in theme; search it in folders */
-	StrListIter si = priv->theme_dirs.begin(), se = priv->theme_dirs.end();
-	for(; si != se; ++si) {
-		if(has_extension) {
-			ret = *si;
-			/* added dirs already have E_DIR_SEPARATOR_STR added */
-			ret += icon;
-
-			if(file_test(ret.c_str(), FILE_TEST_IS_REGULAR))
-				return ret;
-		} else {
-			for(int i = 0; icon_extensions[i]; i++) {
-				ret = *si;
-				ret += icon;
-				ret += icon_extensions[i];
-
-				/* only check if exists; not too good, but we do not handle file opennings */
-				if(file_test(ret.c_str(), FILE_TEST_IS_REGULAR))
-					return ret;
-			}
-		}
+	/* not in any theme: look in the base directories (e.g. /usr/share/pixmaps) */
+	for(const std::string &base : priv->theme_dirs) {
+		/* base directories already end with a separator */
+		ret = icon_in_dir(base.substr(0, base.size() - 1), icon, has_extension);
+		if(!ret.empty()) return ret;
 	}
 
-#ifndef ICON_THEME_FAST
-	/* Third chance, search through icon theme, ignoring the size and context. Can be disabled to speed up things. */
-	for(it = priv->dirlist.begin(); it != ite; ++it) {
-		if(has_extension) {
-			ret = (*it).path;
-			ret += E_DIR_SEPARATOR_STR;
-			ret += icon;
-
-			if(file_test(ret.c_str(), FILE_TEST_IS_REGULAR))
-				return ret;
-		} else {
-			for(int i = 0; icon_extensions[i]; i++) {
-				ret = (*it).path;
-				ret += E_DIR_SEPARATOR_STR;
-				ret += icon;
-				ret += icon_extensions[i];
-
-				/* only check if exists; not too good, but we do not handle file opennings */
-				if(file_test(ret.c_str(), FILE_TEST_IS_REGULAR))
-					return ret;
-			}
-		}
-	}
-#endif
-
-	/* nothing found */
 	return "";
 }
 
@@ -439,7 +468,7 @@ void IconTheme::query_icons(std::list<std::string>& lst, IconSizes sz, IconConte
 	DirListIter it = priv->dirlist.begin(), ite = priv->dirlist.end();
 
 	for(; it != ite; ++it) {
-		if((*it).size == sz && ((*it).context == ctx || ctx == ICON_CONTEXT_ANY)) {
+		if(dir_matches_size(*it, sz) && ((*it).context == ctx || ctx == ICON_CONTEXT_ANY)) {
 			if(dir_list((*it).path.c_str(), content, true))
 				list_append(content, lst);
 		}

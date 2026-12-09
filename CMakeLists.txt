@@ -164,7 +164,7 @@ if(EDELIB_BUILD_TESTS AND TARGET edelib_gui)
     UnitTest.cpp utest.cpp util.cpp missing.cpp strutil.cpp file.cpp file_test.cpp
     directory.cpp datetime.cpp conf.cpp resource.cpp desktopfile.cpp string.cpp
     regex.cpp color.cpp xml.cpp mime.cpp temp_file.cpp functional.cpp run.cpp
-    labwc.cpp run_tests.cpp)
+    labwc.cpp icontheme.cpp run_tests.cpp)
   if(TARGET edelib_dbus)
     list(APPEND EDELIB_TEST_SOURCES dbus.cpp)
   endif()
