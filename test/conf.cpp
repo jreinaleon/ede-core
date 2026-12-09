@@ -138,6 +138,22 @@ UT_FUNC(ConfigTestLocaleRead, "Test Config locale read")
 		UT_VERIFY( STR_EQUAL(buff, "Dossier personnel Latin") );
 		edelib_unsetenv("LANG");
 
+		/* no translation for the language: the untranslated value (it failed before) */
+		edelib_setenv("LANG", "xx_YY.UTF-8", 1);
+		UT_VERIFY(c.get_localized("Desktop Entry", "Name", buff, 128) == true);
+		UT_VERIFY( STR_EQUAL(buff, "Home Folder") );
+
+		/* LC_ALL and LC_MESSAGES come before LANG, as in gettext */
+		edelib_setenv("LC_MESSAGES", "es_PE", 1);
+		UT_VERIFY(c.get_localized("Desktop Entry", "Name", buff, 128) == true);
+		UT_VERIFY( STR_EQUAL(buff, "Carpeta personal") );
+		edelib_setenv("LC_ALL", "et_EE", 1);
+		UT_VERIFY(c.get_localized("Desktop Entry", "Name", buff, 128) == true);
+		UT_VERIFY( STR_EQUAL(buff, "Kodukataloog") );
+		edelib_unsetenv("LC_ALL");
+		edelib_unsetenv("LC_MESSAGES");
+		edelib_unsetenv("LANG");
+
 		edelib_setenv("LANG", "fr_CH.utf8", 1);
 		UT_VERIFY(c.get_localized("Desktop Entry", "Name", buff, 128) == true);
 		UT_VERIFY( STR_EQUAL(buff, "Dossier personnel UTF8") );

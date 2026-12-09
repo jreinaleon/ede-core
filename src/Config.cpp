@@ -565,10 +565,13 @@ bool Config::get(const char* section, const char* key, char* ret, unsigned int s
 }
 
 bool Config::get_localized(const char* section, const char* key, char* ret, unsigned int size) {
-	char* lang = getenv("LANG");
+	/* the message language, as gettext looks it up */
+	const char* lang = getenv("LC_ALL");
+	if (!lang || !*lang) lang = getenv("LC_MESSAGES");
+	if (!lang || !*lang) lang = getenv("LANG");
 
 	// fallback
-	if (!lang)
+	if (!lang || !*lang)
 		return get(section, key, ret, size);
 
 	// do not use default locales
@@ -604,7 +607,7 @@ bool Config::get_localized(const char* section, const char* key, char* ret, unsi
 		 * 4. lc
 		 */
 		char delim[] = {'.', '@', '_'};
-		char* p;
+		const char* p;
 		for (int i = 0; i < 3; i++) {
 			p = strchr(lang, delim[i]);
 			if (p != NULL) {
@@ -624,9 +627,14 @@ bool Config::get_localized(const char* section, const char* key, char* ret, unsi
 		strncpy(ret, ce->value.c_str(), size);
 		ret[size-1] = '\0';
 		return true;
-	} else
-		errcode = CONF_ERR_KEY;
-	return false;
+	}
+
+	/*
+	 * No translation for this language: use the untranslated value, as the Desktop Entry
+	 * Specification says. Without it, every lookup failed for languages with no translation
+	 * (ede-conf showed no tools under es_ES).
+	 */
+	return get(section, key, ret, size);
 }
 
 bool Config::get_allocated(const char* section, const char* key, char** ret, unsigned int& retsize) {
