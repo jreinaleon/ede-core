@@ -1,6 +1,7 @@
 #include <sys/param.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
 #include <edelib/Run.h>
 
 #include "UnitTest.h"
@@ -55,4 +56,19 @@ UT_FUNC(RunTestArgs, "Test run_sync with many arguments")
 	UT_VERIFY( run_sync("/bin/true 1 2 3 4 5 6 7 8 9") == 0 );
 	UT_VERIFY( run_sync("/bin/true 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19") == 0 );
 	UT_VERIFY( run_sync("/bin/false 1 2 3 4 5 6 7 8 9") != 0 );
+}
+
+UT_FUNC(RunTestLongAndQuoted, "Test run_sync with long and quoted arguments")
+{
+	/* commands longer than the old 128 byte buffer were cut */
+	std::string word(300, 'x');
+	std::string cmd = "/bin/sh -c 'test ${#1} -eq 300' sh " + word;
+	UT_VERIFY( run_sync("%s", cmd.c_str()) == 0 );
+
+	/* quotes keep blanks inside one argument */
+	UT_VERIFY( run_sync("/bin/sh -c 'test \"$1\" = \"a b\"' sh 'a b'") == 0 );
+	UT_VERIFY( run_sync("/bin/sh -c 'test \"$1\" = \"a b\"' sh \"a b\"") == 0 );
+	UT_VERIFY( run_sync("/bin/sh -c 'test \"$1\" = \"a b\"' sh a\\ b") == 0 );
+	UT_VERIFY( run_sync("/bin/sh -c 'test \"$1\" = \"a\\\"b\"' sh \"a\\\"b\"") == 0 );
+	UT_VERIFY( run_sync("/bin/sh -c 'test $# -eq 2' sh a b") == 0 );
 }

@@ -42,11 +42,12 @@
 # include <signal.h>      /* signal() */
 #endif
 
+#include <string>
+#include <vector>
+
 #include <edelib/Run.h>
 #include <edelib/Missing.h>
 #include <edelib/Debug.h>
-
-#define CMD_BUFSZ 128
 
 namespace edelib {
 
@@ -56,30 +57,57 @@ namespace edelib {
  * is also from glib. What to say, a good library :)
  */
 
+/*
+ * Splits a command line into words like a (very small) shell: words are separated by blanks,
+ * '...' keeps everything literally, "..." allows \" and \\ inside, and a backslash outside
+ * quotes escapes the next character. There is no variable or glob expansion.
+ */
 static char** cmd_split(const char* cmd, int* count) {
-	int   sz = 10;
-	int   i = 0;
-	char* c = strdup(cmd);
+	std::vector<std::string> words;
+	std::string cur;
+	bool in_word = false;
 
-	char** arr = (char**)malloc(sizeof(char*) * sz);
-	if(!arr)
-		return NULL;
+	for(const char *p = cmd; *p; p++) {
+		char c = *p;
 
-	for(char* p = strtok(c, " "); p; p = strtok(NULL, " ")) {
-		/* keep room for the terminating NULL: with exactly 'sz' words it was written past the end */
-		if(i + 1 >= sz) {
-			char** tmp = (char**)realloc(arr, sizeof(char*) * sz * 2);
-			if(!tmp) break;
-			arr = tmp;
-			sz *= 2;
+		if(c == ' ' || c == '\t' || c == '\n') {
+			if(in_word) {
+				words.push_back(cur);
+				cur.clear();
+				in_word = false;
+			}
+			continue;
 		}
-		arr[i++] = strdup(p);
+
+		in_word = true;
+
+		if(c == '\'') {
+			for(p++; *p && *p != '\''; p++) cur += *p;
+			if(!*p) break;
+		} else if(c == '"') {
+			for(p++; *p && *p != '"'; p++) {
+				if(*p == '\\' && (p[1] == '"' || p[1] == '\\')) p++;
+				cur += *p;
+			}
+			if(!*p) break;
+		} else if(c == '\\' && p[1]) {
+			cur += *++p;
+		} else {
+			cur += c;
+		}
 	}
 
-	arr[i] = NULL;
-	free(c);
-	*count = i;
+	if(in_word) words.push_back(cur);
 
+	char** arr = (char**)malloc(sizeof(char*) * (words.size() + 1));
+	if(!arr) return NULL;
+
+	size_t i = 0;
+	for(; i < words.size(); i++)
+		arr[i] = strdup(words[i].c_str());
+	arr[i] = NULL;
+
+	*count = (int)words.size();
 	return arr;
 }
 
@@ -159,7 +187,8 @@ static bool read_ints(int fd, int* buf, int bufsz, int* int_read) {
 }
 
 static void exec_cmd_via_shell(char* program, char** args, int count) {
-	char** new_args = (char**)malloc(sizeof(char*) * count + 2);
+	/* "/bin/sh", the program, its arguments and the final NULL */
+	char** new_args = (char**)malloc(sizeof(char*) * (count + 2));
 
 	new_args[0] = (char*)"/bin/sh";
 	new_args[1] = program;
@@ -436,10 +465,17 @@ static int fork_child_sync(const char* cmd) {
 static int run_internal(bool async, int *child_pid, const char *fmt, va_list args) {
 	E_ASSERT(fmt != NULL);
 
-	char buf[CMD_BUFSZ];
-	vsnprintf(buf, sizeof(buf), fmt, args);
+	/* commands can be long (paths, URLs): size the buffer to the result */
+	va_list copy;
+	va_copy(copy, args);
+	int len = vsnprintf(NULL, 0, fmt, copy);
+	va_end(copy);
+	if(len < 0) return RUN_EMPTY;
 
-	return async ? fork_child_async(buf, child_pid) : fork_child_sync(buf);
+	std::vector<char> buf((size_t)len + 1);
+	vsnprintf(buf.data(), buf.size(), fmt, args);
+
+	return async ? fork_child_async(buf.data(), child_pid) : fork_child_sync(buf.data());
 }
 
 int run_sync(const char* fmt, ...) {
