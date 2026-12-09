@@ -1,7 +1,7 @@
 /*
  * $Id: File.h 2967 2009-12-02 14:31:34Z karijes $
  *
- * Font database and cache facility
+ * List of the fonts known to FLTK
  * Copyright (c) 2005-2011 edelib authors
  *
  * This library is free software; you can redistribute it and/or
@@ -39,8 +39,7 @@ struct FontCache_P;
  * \class FontInfo
  * \brief Base structure for storing font information; used by FontCache
  *
- * FontInfo is structure used to store information in cache database. Database is represented in key/value form
- * (actualy it is sdbm powered) where each key is font name and each value FontInfo structure.
+ * One font as FLTK knows it; the key is the lowercase font name.
  */
 struct EDELIB_API FontInfo {
 	/** Face name with encoded style; usable only for FLTK. */
@@ -56,17 +55,10 @@ struct EDELIB_API FontInfo {
 /**
  * \ingroup widgets
  * \class FontCache
- * \brief Allow readable font names and cache their access
+ * \brief The fonts installed in the system, loaded from FLTK on demand
  *
- * FLTK does not provide any kind of facility for advanced font handling, and this class is to provide
- * at least some basis for this. Each font in FLTK can only be accessed by it's index number, stored in internal
- * font array and set by <em>labelfont()</em>. This scheme is inefficient for non standard fonts (not predefined inside FLTK) as 
- * index number can be different each time application starts, causing high probability to select different font face.
- *
- * FontCache tries to fix this; all fonts are prepopulated (either with <em>FontCache::init_db()</em> or external tool like
- * <em>edelib-update-font-cache</em>), where cache database will be stored in XDG cache directory (\see user_cache_dir()).
- *
- * \todo complete
+ * It used to be a database on disk (filled by a separate tool) because listing X11 core
+ * fonts was slow; with fontconfig/pango it is fast enough to do it in memory.
  */
 class EDELIB_API FontCache {
 private:
@@ -76,68 +68,41 @@ public:
 	/** Constructor. */
 	FontCache() : priv(NULL) {}
 
-	/** Destructor; close all database handlers. */
+	/** Destructor. */
 	~FontCache() { clear(); }
 
-	/** 
-	 * Try to load database in given folder with given name. If fails somehow (database does not exists or
-	 * it is not valid), it will return false.
+	/**
+	 * Ask FLTK for the fonts installed in the system and keep their list in memory.
+	 * Returns false if no fonts were found. Calling it again does nothing.
 	 */
-	bool load(const char *dir, const char *db = "edelib-font-cache", const char *prefix = "ede");
-
-	/** Call load() with <em>user_cache_dir()</em> path. */
 	bool load(void);
 
-	/** Unload database (if loaded) and explicitly clear all internal data. */
+	/** Forget the loaded fonts. */
 	void clear(void);
 
-	/** Return number of fonts inside database. If database is not loaded or is unable to get font number, return -1. */
+	/** Number of loaded fonts, or -1 if load() was not called. */
 	int count(void) const;
 
 	/**
-	 * Try to find given face and size in given database path. If found, register it as FLTK font and set font id
-	 * and size.
- 	 */
+	 * Find the font named as "face size" (e.g. "sans bold 12"), register it in FLTK when
+	 * needed and return its FLTK index and size.
+	 */
 	bool find(const char *n, Fl_Font &font, int &size);
 
-	/**
-	 * Try to find given FontInfo object for given name. This function will not register it as FLTK font, as other
-	 * <i>find()</i> method. Returns NULL if name wasn't found.
-	 */
+	/** Find the font named as "face size"; returns NULL if it does not exist. */
 	FontInfo *find(const char *n, int &size);
 
-	/**
-	 * This function can be used to iterate all fonts, where on each font will be called callback. Fonts will not be
-	 * in sorted order.
-	 */
+	/** Call the function for every font, in no particular order. */
 	void for_each_font(void (*) (const char *n, FontInfo *, void *), void *data = NULL);
 
-	/**
-	 * Iterate over fonts, just as <em>for_each_font()</em>, except fonts will be sorted. To operate like this, all
-	 * database keys must be fetched first and them sorted in memory. After that, it will access to database content.
-	 *
-	 * This function is clearly inefficient if called on large database.
-	 */
+	/** Call the function for every font, sorted by name. */
 	void for_each_font_sorted(void (*) (const char *n, FontInfo *, void *), void *data = NULL);
-
-	/**
-	 * Initialize font cache database on given path and return number of stored fonts. It will call
-	 * <em>Fl::set_fonts("-*")</em>, which will in turn open display and register all available fonts to FLTK.
-	 *
-	 * This function is not meant to be used directly from application that wants to access font faces. Calling it,
-	 * it will register unnecessary fonts in FLTK and will increase application memory usage. Here it is so external
-	 * tools can use it.
-	 */
-	static int init_db(const char *dir, const char *db = "edelib-font-cache", const char *prefix = "ede");
-
-	/** Call init_db() with <em>user_cache_dir()</em> path. */
-	static int init_db(void);
 };
 
 /**
  * \ingroup widgets
- * Function that will initialize FontCache object, load database from standard cache directory and find given 
- * font name. If fails, it will set default values.
+ * Find the font named as "face size"; if it does not exist, set \e f and \e s to \e df and
+ * \e ds and return false.
  */
 EDELIB_API bool font_cache_find(const char *face, Fl_Font &f, int &s, Fl_Font df = FL_HELVETICA, int ds = 12);
 

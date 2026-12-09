@@ -113,7 +113,7 @@ set(EDELIB_GUI_SOURCES
   src/IconLoader.cpp src/MenuBar.cpp src/MenuBase.cpp src/MenuButton.cpp
   src/MenuItem.cpp src/Menu_add.cpp src/Menu_global.cpp src/MenuTooltip.cpp
   src/MessageBox.cpp src/SchemeEditor.cpp src/SevenSeg.cpp
-  src/TableBase.cpp src/sdbm/sdbm.c src/sdbm/sdbm_hash.c src/sdbm/sdbm_pair.c
+  src/TableBase.cpp
   src/Theme.cpp src/ThemeLoader.cpp src/Window.cpp src/WindowUtils.cpp)
 
 set(EDELIB_DBUS_SOURCES

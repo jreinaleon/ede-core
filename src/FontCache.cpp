@@ -1,8 +1,6 @@
 /*
- * $Id: File.h 2967 2009-12-02 14:31:34Z karijes $
- *
- * Font database and cache facility
- * Copyright (c) 2005-2011 edelib authors
+ * List of the fonts known to FLTK
+ * Copyright (c) 2005-2026 edelib authors
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -18,446 +16,158 @@
  * along with this library. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <ctype.h>
-#include <edelib/FontCache.h>
-#include <edelib/Directory.h>
-#include <edelib/StrUtil.h>
-#include <edelib/edelib-global.h>
 #include <string.h>
+#include <ctype.h>
+#include <algorithm>
+#include <cstdlib>
+#include <map>
 #include <string>
-#include <edelib/edelib-global.h>
-#include <edelib/Debug.h>
-#include <list>
-#include <edelib/Util.h>
-#include <edelib/Debug.h>
-#include <edelib/Missing.h>
+
 #include <FL/Fl.H>
+#include <FL/platform.H>
 
-#include "sdbm/sdbm.h"
-
-/* database version for possible future changes */
-#define FONT_CACHE_DB_SCHEMA_VERSION 1.0
-
-/* maximum size for face size with size */
-#define FONT_CACHE_FACE_LEN_WITH_SIZE 68
-
-#define SDBM_SAFE_CLOSE(db) \
-	if(db) {                \
-		sdbm_close(db);     \
-		db = NULL;          \
-	}                       \
+#include <edelib/FontCache.h>
+#include <edelib/Debug.h>
 
 namespace edelib {
 
-typedef std::list<std::string*>           StrList;
-typedef std::list<std::string*>::iterator StrListIt;
-
-/* class to allow static storage of font names */
-class FontHolder {
-private:
-	StrList fonts;
-public:
-	~FontHolder() {
-		for(StrListIt it = fonts.begin(), ite = fonts.end(); it != ite; ++it)
-			delete *it;
-		fonts.clear();
-	}
-
-	const char *append(const char *n) {
-		std::string *s = new std::string(n);
-		str_trim(*s);
-		fonts.push_back(s);
-		return s->c_str();
-	}
-
-	unsigned int size(void) const { return fonts.size(); }
-	StrListIt begin(void) { return fonts.begin(); }
-	StrListIt end(void)   { return fonts.end(); }
-};
-
 struct FontCache_P {
-	SDBM *db;
-	int   count;
+	std::map<std::string, FontInfo> fonts;   /* sorted by lowercase name */
+	int fltk_count;                          /* size of FLTK's font table after Fl::set_fonts() */
 };
 
-/* internal holder for registered name inside FLTK */
-static FontHolder static_font_names;
-
-/* compare strings ignoring leading spaces */
-static int strscmp(const char *s1, const char *s2) {
-	while(isspace(*s1) && *s1) s1++;
-	while(isspace(*s2) && *s2) s2++;
-
-	return strcmp(s1, s2);
+static std::string lowercase(std::string s) {
+	std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)tolower(c); });
+	return s;
 }
 
-static bool have_size(FontInfo *fi, int sz) {
-	for(int i = 0; i < fi->nsizes; i++) {
-		if(fi->sizes[i] == sz)
-			return true;
-	}
-
-	return false;
+static std::string trim(const std::string &s) {
+	size_t b = s.find_first_not_of(" \t"), e = s.find_last_not_of(" \t");
+	return (b == std::string::npos) ? std::string() : s.substr(b, e - b + 1);
 }
 
-static bool parse_font(const char *font, char *ret, int &sz, int maxlen) {
-	int len = edelib_strnlen(font, maxlen);
-	E_RETURN_VAL_IF_FAIL(len > 0, false);
+/* splits "face size" into the lowercase face and the size (12 when missing) */
+static bool parse_font(const char *font, std::string &face, int &size) {
+	std::string f = trim(font ? font : "");
+	if(f.empty()) return false;
 
-	char nbuf[16];
-	char *pos = (char*)font + len - 1;
-	int  i;
+	size_t sp = f.find_last_of(" \t");
+	const char *num = (sp == std::string::npos) ? f.c_str() : f.c_str() + sp + 1;
 
-	/* strip ending spaces */
-	for(i = len; isspace(*pos) && i >= 0; pos--, i--)
-		;
-
-	/* get number */
-	for(; *pos >= '0' && *pos <= '9' && i >= 0; pos--, i--)
-		;
-
-	/* we don't have font size; default it to 12 */
-	if(i == len) {
-		E_WARNING(E_STRLOC ": Missing font size; setting default to '12'\n");
-		edelib_strlcpy(nbuf, "12", sizeof(nbuf));
+	if(*num && strspn(num, "0123456789") == strlen(num)) {
+		if(sp == std::string::npos) return false;   /* only a number */
+		size = atoi(num);
+		face = lowercase(trim(f.substr(0, sp)));
 	} else {
-		edelib_strlcpy(nbuf, pos + 1, sizeof(nbuf));
+		E_WARNING(E_STRLOC ": Missing font size; setting default to '12'\n");
+		size = 12;
+		face = lowercase(f);
 	}
 
-	/* strip possible multiple spaces between font name and font size */
-	for(; isspace(*pos) && i >= 0; pos--, i--)
-		;
-
-	/* include space for '\0' */
-	len = pos - font + 2;
-
-	/* nothing valuable found */
-	E_RETURN_VAL_IF_FAIL(len > 0, false);
-
-	sz = atoi(nbuf);
-	edelib_strlcpy(ret, font, len);
-
-	return true;
+	return !face.empty();
 }
 
-bool FontCache::load(const char *dir, const char *db, const char *prefix) {
-	E_RETURN_VAL_IF_FAIL(dir != NULL, false);
-	E_RETURN_VAL_IF_FAIL(db != NULL, false);
-
-	/* do not load already loaded */
-	if(priv && priv->db) return true;
-
-	std::string path = dir;
-	path.append(E_DIR_SEPARATOR_STR);
-	if(prefix) path.append(prefix);
-	path.append(E_DIR_SEPARATOR_STR).append(db);
-
-	/* create on demand */
-	if(!priv) {
-		priv = new FontCache_P;
-		priv->db = NULL;
-		priv->count = -1;
-	}
-
-	priv->db = sdbm_open((char*)path.c_str(), O_RDONLY, 0640);
-	if(!priv->db) return false;
-
-	/* see if we have valid database */
-	datum key, val;
-
-	key.dptr = (char*)"font-cache:version";
-	key.dsize = 18;
-	val = sdbm_fetch(priv->db, key);
-	if(!val.dptr) {
-		E_WARNING(E_STRLOC ": Unrecognized database format\n");
-		SDBM_SAFE_CLOSE(priv->db);
-		return false;
-	}
-
-	double *ver = (double*)val.dptr;
-	if(*ver != FONT_CACHE_DB_SCHEMA_VERSION) {
-		E_WARNING(E_STRLOC ": Wrong database version\n");
-		SDBM_SAFE_CLOSE(priv->db);
-		return false;
-	}
-
-	key.dptr = (char*)"font-cache:count";
-	key.dsize = 16;
-	val = sdbm_fetch(priv->db, key);
-	if(val.dptr)
-		priv->count = *(int*)val.dptr;
-	else
-		E_WARNING(E_STRLOC ": Unable to get number of fonts from database\n");
-
-	return true;
+static bool have_size(const FontInfo &fi, int sz) {
+	return std::find(fi.sizes, fi.sizes + fi.nsizes, sz) != fi.sizes + fi.nsizes;
 }
 
 bool FontCache::load(void) {
-	std::string path = user_cache_dir();
-	return load(path.c_str());
+	if(priv) return !priv->fonts.empty();
+
+	priv = new FontCache_P;
+	fl_open_display();
+
+	/* registers every installed font in FLTK's font table */
+	int count = Fl::set_fonts("-*");
+	priv->fltk_count = count;
+	for(int i = 0; i < count; i++) {
+		int type = 0, *sizes = NULL;
+		const char *name = Fl::get_font_name((Fl_Font)i, &type);
+		if(!name) continue;
+
+		int nsizes = Fl::get_font_sizes((Fl_Font)i, sizes);
+		if(!nsizes) continue;
+
+		FontInfo fi;
+		strncpy(fi.face, Fl::get_font((Fl_Font)i), EDELIB_FONT_CACHE_FACE_LEN - 1);
+		fi.face[EDELIB_FONT_CACHE_FACE_LEN - 1] = '\0';
+		fi.type = type;
+
+		/* a first size of 0 means a scalable font */
+		if(sizes[0] == 0) {
+			fi.nsizes = 64;
+			for(int j = 0; j < fi.nsizes; j++) fi.sizes[j] = j + 1;
+		} else {
+			fi.nsizes = std::min(nsizes, 64);
+			for(int j = 0; j < fi.nsizes; j++) fi.sizes[j] = sizes[j];
+		}
+
+		priv->fonts.emplace(lowercase(trim(name)), fi);
+	}
+
+	return !priv->fonts.empty();
 }
 
 void FontCache::clear(void) {
-	E_RETURN_IF_FAIL(priv != NULL);
-
-	SDBM_SAFE_CLOSE(priv->db);
 	delete priv;
 	priv = NULL;
 }
 
 int FontCache::count(void) const {
-	E_RETURN_VAL_IF_FAIL(priv != NULL, -1);
-	E_RETURN_VAL_IF_FAIL(priv->db != NULL, -1);
-
-	return priv->count;
+	return priv ? (int)priv->fonts.size() : -1;
 }
 
 FontInfo *FontCache::find(const char *n, int &size) {
-	E_RETURN_VAL_IF_FAIL(priv->db != NULL, NULL);
-	E_RETURN_VAL_IF_FAIL(n != NULL, NULL);
+	E_RETURN_VAL_IF_FAIL(priv != NULL, NULL);
 
-	char face[EDELIB_FONT_CACHE_FACE_LEN];
-	int  facesz;
-	
-	if(!parse_font(n, face, facesz, FONT_CACHE_FACE_LEN_WITH_SIZE)) {
-		E_WARNING(E_STRLOC ": Unable to parse '%s' as valid font name\n", n);
+	std::string face;
+	int sz;
+	if(!parse_font(n, face, sz)) {
+		E_WARNING(E_STRLOC ": Unable to parse '%s' as valid font name\n", n ? n : "");
 		return NULL;
 	}
 
-	/* ignore case for font name */
-	str_tolower((unsigned char*)face);
+	auto it = priv->fonts.find(face);
+	if(it == priv->fonts.end()) return NULL;
 
-	/* find face/size combination */
-	datum key, val;
-
-	key.dptr = (char*)face;
-	/* size is without terminating character */
-	key.dsize = edelib_strnlen(face, EDELIB_FONT_CACHE_FACE_LEN);
-
-	val = sdbm_fetch(priv->db, key);
-	if(val.dptr == NULL) return NULL;
-
-	size = facesz;
-	return (FontInfo*)val.dptr;
+	size = sz;
+	return &it->second;
 }
 
 bool FontCache::find(const char *n, Fl_Font &font, int &font_size) {
-	int facesz = 0;
-	FontInfo *fi = find(n, facesz);
-
+	int sz = 0;
+	FontInfo *fi = find(n, sz);
 	E_RETURN_VAL_IF_FAIL(fi != NULL, false);
 
-	if(!have_size(fi, facesz)) {
-		E_WARNING(E_STRLOC ": font size '%i' not found\n", facesz);
+	if(!have_size(*fi, sz)) {
+		E_WARNING(E_STRLOC ": font size '%i' not found\n", sz);
 		return false;
-	} 
+	}
 
-	/*
-	 * First check if if FLTK already has this font; to find that out, FLTK
-	 * allocates FL_FREE_FONT - 1 fonts with some default font names so we check
-	 * there first.
-	 *
-	 * FL_FREE_FONT is not increased when new fonts are registered via Fl::set_font().
-	 *
-	 * Also note usage of 'strscmp'; FLTK for some fonts will leave leading space, e.g.
-	 * ' sans', but will be 'Bsans' or 'Isans' for bold/italic variants.
-	 */
-	for(int i = 0; i < FL_FREE_FONT; i++) {
-		if(strscmp(fi->face, Fl::get_font((Fl_Font)i)) == 0) {
+	/* load() put every font in FLTK's table; look up its index */
+	for(int i = 0; i < priv->fltk_count; i++) {
+		const char *f = Fl::get_font((Fl_Font)i);
+		if(f && strncmp(f, fi->face, EDELIB_FONT_CACHE_FACE_LEN - 1) == 0) {
 			font = (Fl_Font)i;
-			font_size = facesz;
-
-			E_DEBUG(E_STRLOC ": FLTK already has '%s' registered as '%i'\n", fi->face, font);
+			font_size = sz;
 			return true;
 		}
 	}
 
-	/* now try to see if it exists in our static storage */
-	StrListIt it = static_font_names.begin(), ite = static_font_names.end();
-	for(int i = FL_FREE_FONT; it != ite; ++it, i++) {
-		E_DEBUG("'%s' == '%s'\n", fi->face, (*it)->c_str());
-
-		if(strscmp(fi->face, (*it)->c_str()) == 0) {
-			font = (Fl_Font)i;
-			font_size = facesz;
-
-			E_DEBUG(E_STRLOC ": font '%s' found as '%i'\n", fi->face, font);
-			return true;
-		}
-	}
-
-	
-	const char *sf = static_font_names.append(fi->face);
-	font = (Fl_Font)(FL_FREE_FONT + static_font_names.size() - 1);
-	font_size = facesz;
-
-	E_DEBUG(E_STRLOC ": registering '%s' as '%i'\n", sf, font);
-
-	/* register it under this index */
-	Fl::set_font(font, sf);
-	return true;
+	return false;
 }
 
 void FontCache::for_each_font(void (*func) (const char *, FontInfo *, void *), void *data) {
-	E_RETURN_IF_FAIL(priv->db != NULL);
+	E_RETURN_IF_FAIL(priv != NULL);
 	E_RETURN_IF_FAIL(func != NULL);
 
-	datum    key, val;
-	FontInfo *fi;
-	char     n[EDELIB_FONT_CACHE_FACE_LEN];
-	int      len;
-
-	for(key = sdbm_firstkey(priv->db); key.dptr != NULL; key = sdbm_nextkey(priv->db)) {
-		val = sdbm_fetch(priv->db, key);
-		if(E_UNLIKELY(!val.dptr)) {
-			E_WARNING(E_STRLOC ": got nonexisting value\n");
-			continue;
-		}
-
-		fi  = (FontInfo*)val.dptr;
-		len = (key.dsize < EDELIB_FONT_CACHE_FACE_LEN) ? key.dsize + 1 : EDELIB_FONT_CACHE_FACE_LEN;
-		edelib_strlcpy(n, (char*)key.dptr, len);
-
-		/* skip information keys */
-		if(strncmp(n, "font-cache:", 11) == 0) continue;
-
-		func((const char*)n, fi, data);
-	}
-}
-
-static void font_it_cb(const char *f, FontInfo *fi, void *data) {
-	StrList *slist = (StrList*)data;
-	std::string *str = new std::string(f);
-	slist->push_back(str);
-}
-
-/* TODO: bug in edelib */
-static bool sort_func(std::string* const &s1, std::string* const &s2) {
-	return *s1 < *s2;
+	for(auto &f : priv->fonts)
+		func(f.first.c_str(), &f.second, data);
 }
 
 void FontCache::for_each_font_sorted(void (*func) (const char *, FontInfo *, void *), void *data) {
-	E_RETURN_IF_FAIL(priv->db != NULL);
-	E_RETURN_IF_FAIL(func != NULL);
-
-	datum   key, val;
-	StrList slist;
-	std::string  *sp;
-
-	for_each_font(font_it_cb, (void*)&slist);
-	slist.sort(sort_func);
-
-	StrListIt it = slist.begin(), ite = slist.end();
-	for(; it != ite; ++it) {
-		sp = *it;
-
-		key.dptr  = (char*)sp->c_str();
-		key.dsize = sp->length();
-
-		val = sdbm_fetch(priv->db, key);
-		if(E_UNLIKELY(!val.dptr)) {
-			E_WARNING(E_STRLOC ": Got nonexisting value\n");
-			continue;
-		}
-
-		func(sp->c_str(), (FontInfo*)val.dptr, data);
-		/* we are not using it any more */
-		delete *it;
-	}
-}
-
-int FontCache::init_db(const char *dir, const char *db, const char *prefix) {
-	E_RETURN_VAL_IF_FAIL(dir != NULL, -1);
-	E_RETURN_VAL_IF_FAIL(db != NULL, -1);
-
-	std::string path = dir;
-	path.append(E_DIR_SEPARATOR_STR);
-	if(prefix) path.append(prefix);
-
-	/* create full path if needed */
-	dir_create_with_parents(path.c_str());
-
-	path.append(E_DIR_SEPARATOR_STR).append(db);
-
-	/* open database first */
-	SDBM *fdb = sdbm_open((char*)path.c_str(), O_RDWR | O_CREAT | O_TRUNC, 0640);
-	E_RETURN_VAL_IF_FAIL(fdb != NULL, -1);
-
-	const char *n, *f;
-	char       name[EDELIB_FONT_CACHE_FACE_LEN];
-	int        count, type, nsizes, *sizes, nfonts = 0;
-	datum      key, val;
-	FontInfo   fi;
-
-	/* now register all fonts */
-	count = Fl::set_fonts("-*");
-
-	for(int i = 0; i < count; i++) {
-		n = Fl::get_font_name((Fl_Font)i, &type);
-		if(!n) continue;
-
-		f = Fl::get_font((Fl_Font)i);
-		nsizes = Fl::get_font_sizes((Fl_Font)i, sizes);
-		if(!nsizes) continue;
-
-		edelib_strlcpy(name, n, EDELIB_FONT_CACHE_FACE_LEN);
-		edelib_strlcpy(fi.face, f, EDELIB_FONT_CACHE_FACE_LEN);
-
-		/* ignore case for font name */
-		str_tolower((unsigned char*)name);
-
-		/* get sizes */
-		if(sizes[0] == 0) {
-			/* many sizes; 64 is seen as 1-64 font size range and is limited by FLTK */
-			fi.nsizes = 64;
-			for(int j = 0; j < fi.nsizes; j++)
-				fi.sizes[j] = j + 1;
-		} else {
-			fi.nsizes = nsizes;
-			for(int j = 0; j < fi.nsizes; j++)
-				fi.sizes[j] = sizes[j];
-		}
-
-		fi.type = type;
-
-		key.dptr = name;
-		key.dsize = edelib_strnlen(name, EDELIB_FONT_CACHE_FACE_LEN);
-
-		val.dptr = (char*)&fi;
-		val.dsize = sizeof(fi);
-
-		sdbm_store(fdb, key, val, SDBM_REPLACE);
-		nfonts++;
-	}
-
-	/* store number of records in 'count' key */
-	key.dptr = (char*)"font-cache:count";
-	key.dsize = 16;
-
-	val.dptr = (char*)&nfonts;
-	val.dsize = sizeof(int);
-	sdbm_store(fdb, key, val, SDBM_REPLACE);
-	
-	/* store version */
-	key.dptr = (char*)"font-cache:version";
-	key.dsize = 18;
-
-	double version = FONT_CACHE_DB_SCHEMA_VERSION;
-	val.dptr = (char*)&version;
-	val.dsize = sizeof(double);
-	sdbm_store(fdb, key, val, SDBM_REPLACE);
-
-	sdbm_close(fdb);
-	return nfonts;
-}
-
-int FontCache::init_db(void) {
-	std::string path = user_cache_dir();
-	return FontCache::init_db(path.c_str());
+	/* the map is already sorted by name */
+	for_each_font(func, data);
 }
 
 bool font_cache_find(const char *face, Fl_Font &f, int &s, Fl_Font df, int ds) {

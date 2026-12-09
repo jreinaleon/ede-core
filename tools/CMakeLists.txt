@@ -8,14 +8,6 @@ add_executable(edelib-script edelib-script/edelib-script.cpp)
 target_link_libraries(edelib-script PRIVATE edelib)
 install(TARGETS edelib-script RUNTIME DESTINATION bin)
 
-# edelib-update-font-cache
-if(TARGET edelib_gui)
-  add_executable(edelib-update-font-cache edelib-update-font-cache/edelib-update-font-cache.cpp)
-  target_compile_options(edelib-update-font-cache PRIVATE ${FLTK_CXXFLAGS_LIST})
-  target_link_libraries(edelib-update-font-cache PRIVATE edelib_gui)
-  install(TARGETS edelib-update-font-cache RUNTIME DESTINATION bin)
-endif()
-
 # edelib-dbus-explorer (needs D-Bus)
 if(TARGET edelib_dbus)
   set(_de_dir ${CMAKE_CURRENT_SOURCE_DIR}/edelib-dbus-explorer)
