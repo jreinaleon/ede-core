@@ -17,6 +17,12 @@ UT_FUNC(TestEdbusData, "Test EdbusData")
 	EdbusData data = EdbusData::from_invalid();
 	UT_VERIFY_NOT_EQUAL( data.is_valid(), true );
 
+	/* object paths are compared by their text (it read them as another type before) */
+	UT_VERIFY( EdbusData::from_object_path(EdbusObjectPath("/org/a/path")) ==
+	           EdbusData::from_object_path(EdbusObjectPath("/org/a/path")) );
+	UT_VERIFY( EdbusData::from_object_path(EdbusObjectPath("/org/a/path")) !=
+	           EdbusData::from_object_path(EdbusObjectPath("/org/another")) );
+
 	data = EdbusData::from_byte(1);
 	UT_VERIFY( data.is_byte() == true );
 	UT_VERIFY( data.is_char() == true );

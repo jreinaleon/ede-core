@@ -329,11 +329,9 @@ bool EdbusData::operator==(const EdbusData& other) const {
 			} else
 				return false;
 
-		case EDBUS_TYPE_OBJECT_PATH: {
-			EdbusObjectPath* v1 = (EdbusObjectPath*)impl->value.v_pointer;
-			EdbusObjectPath* v2 = (EdbusObjectPath*)other.impl->value.v_pointer;
-			return *v1 == *v2;
-		}
+		case EDBUS_TYPE_OBJECT_PATH:
+			/* stored as a C string (see the constructor), not as EdbusObjectPath */
+			return strcmp((const char*)impl->value.v_pointer, (const char*)other.impl->value.v_pointer) == 0;
 
 		case EDBUS_TYPE_ARRAY:
 		case EDBUS_TYPE_STRUCT: {
