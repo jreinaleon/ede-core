@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(edelib VERSION 2.1.1 LANGUAGES C CXX)
+project(edelib VERSION 3.0.0 LANGUAGES C CXX)
 
 option(EDELIB_ENABLE_RTTI "Definir EDELIB_HAVE_RTTI" ON)
 
@@ -80,6 +80,9 @@ if(FLTK_CONFIG)
   execute_process(COMMAND ${FLTK_CONFIG} --use-images --ldflags OUTPUT_VARIABLE _fl_ld OUTPUT_STRIP_TRAILING_WHITESPACE)
   separate_arguments(FLTK_CXXFLAGS_LIST UNIX_COMMAND "${_fl_cxx}")
   separate_arguments(FLTK_LDFLAGS_LIST UNIX_COMMAND "${_fl_ld}")
+  # FLTK is linked with -L/-l flags: let the tests and examples find it in the build tree
+  get_filename_component(_fl_prefix ${FLTK_CONFIG} DIRECTORY)
+  list(APPEND CMAKE_BUILD_RPATH ${_fl_prefix}/../lib)
 endif()
 
 # ---------------------------------------------------------------- generated files
@@ -117,32 +120,34 @@ set(EDELIB_DBUS_SOURCES
   src/EdbusList.cpp src/EdbusMessage.cpp src/EdbusObjectPath.cpp)
 
 function(edelib_common_settings tgt)
-  target_include_directories(${tgt} PUBLIC ${PROJECT_SOURCE_DIR} ${PROJECT_BINARY_DIR} ${PROJECT_BINARY_DIR}/edelib)
+  target_include_directories(${tgt} PUBLIC
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>
+    $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}>
+    $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/edelib>
+    $<INSTALL_INTERFACE:include>)
+  # shared, so the panel and its applets (and every program) share one copy of the singletons
+  set_target_properties(${tgt} PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION ${PROJECT_VERSION_MAJOR})
   target_include_directories(${tgt} PRIVATE ${PROJECT_SOURCE_DIR}/src)
   target_compile_definitions(${tgt} PRIVATE HAVE_CONFIG_H USE_EDELIB_GETTEXT_DOMAIN "E_LOG_DOMAIN=\"edelib\"")
   target_compile_options(${tgt} PRIVATE -Wall)
 endfunction()
 
-add_library(edelib ${EDELIB_SOURCES})
-target_link_libraries(edelib PUBLIC PkgConfig::PCRE2 PkgConfig::PUGIXML)
+add_library(edelib SHARED ${EDELIB_SOURCES})
+# pugixml is part of the API (Xml.h); the config file finds it again for the users
+target_link_libraries(edelib PRIVATE PkgConfig::PCRE2 PUBLIC $<BUILD_INTERFACE:PkgConfig::PUGIXML>)
 edelib_common_settings(edelib)
 
 if(FLTK_CONFIG)
-  add_library(edelib_gui ${EDELIB_GUI_SOURCES})
+  add_library(edelib_gui SHARED ${EDELIB_GUI_SOURCES})
   edelib_common_settings(edelib_gui)
-  target_compile_options(edelib_gui PRIVATE ${FLTK_CXXFLAGS_LIST})
-  # static FLTK libraries must be rescanned by the GNU linker
-  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_libraries(edelib_gui PUBLIC edelib -Wl,--start-group ${FLTK_LDFLAGS_LIST} -Wl,--end-group)
-  else()
-    target_link_libraries(edelib_gui PUBLIC edelib ${FLTK_LDFLAGS_LIST})
-  endif()
+  target_compile_options(edelib_gui PUBLIC $<BUILD_INTERFACE:${FLTK_CXXFLAGS_LIST}>)
+  # FLTK is a shared library too; installed users get it from the ede::fltk target of the config file
+  target_link_libraries(edelib_gui PUBLIC edelib $<BUILD_INTERFACE:${FLTK_LDFLAGS_LIST}>)
 
   if(DBUS_FOUND)
-    add_library(edelib_dbus ${EDELIB_DBUS_SOURCES})
+    add_library(edelib_dbus SHARED ${EDELIB_DBUS_SOURCES})
     edelib_common_settings(edelib_dbus)
-    target_compile_options(edelib_dbus PRIVATE ${FLTK_CXXFLAGS_LIST})
-    target_link_libraries(edelib_dbus PUBLIC edelib_gui PkgConfig::DBUS)
+    target_link_libraries(edelib_dbus PUBLIC edelib_gui PRIVATE PkgConfig::DBUS)
   endif()
 endif()
 
@@ -194,12 +199,25 @@ message(STATUS "edelib ${PROJECT_VERSION}: gui=${FLTK_CONFIG} dbus (sd-bus)=${DB
 include(cmake/install-pc.cmake)
 include(cmake/install-headers.cmake)
 
-# Install the static libraries (only the targets that were actually defined)
+# Install the libraries (only the targets that were actually defined) and the ede-core CMake
+# package: find_package(ede-core 3.0) gives ede::edelib, ede::edelib_gui, ede::edelib_dbus,
+# ede::fltk and the common EDE rules (cmake/EdeCore.cmake) to every component repository.
+set(_ede_core_targets "")
 foreach(_t edelib edelib_gui edelib_dbus)
   if(TARGET ${_t})
-    install(TARGETS ${_t} ARCHIVE DESTINATION lib)
+    list(APPEND _ede_core_targets ${_t})
   endif()
 endforeach()
+install(TARGETS ${_ede_core_targets} EXPORT ede-core-targets
+        LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
+install(EXPORT ede-core-targets NAMESPACE ede:: DESTINATION lib/cmake/ede-core)
+include(CMakePackageConfigHelpers)
+configure_package_config_file(cmake/ede-coreConfig.cmake.in
+  ${PROJECT_BINARY_DIR}/ede-coreConfig.cmake INSTALL_DESTINATION lib/cmake/ede-core)
+write_basic_package_version_file(${PROJECT_BINARY_DIR}/ede-coreConfigVersion.cmake
+  COMPATIBILITY SameMajorVersion)
+install(FILES ${PROJECT_BINARY_DIR}/ede-coreConfig.cmake ${PROJECT_BINARY_DIR}/ede-coreConfigVersion.cmake
+              cmake/EdeCore.cmake DESTINATION lib/cmake/ede-core)
 
 # Install the color database and the top-level documentation files
 install(FILES README INSTALL COPYING DESTINATION share/doc/edelib-${EDELIB_API_VERSION})
