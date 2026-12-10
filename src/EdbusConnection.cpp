@@ -62,6 +62,9 @@ struct EdbusConnImpl {
 
 	EdbusConnImpl() : bus(NULL), filter(NULL), err(NULL), signal_cb(NULL), signal_cb_data(NULL),
 		method_call_cb(NULL), method_call_cb_data(NULL), fltk_fd(-1), signal_matches(0), method_matches(0) { }
+
+	/* a failed connect() leaves an error but no bus, so disconnect() does not free it */
+	~EdbusConnImpl() { delete err; }
 };
 
 static void set_error(EdbusConnImpl *dc, const sd_bus_error *e) {
